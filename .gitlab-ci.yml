@@ -1,23 +1,72 @@
 stages:
-  - build
-  - deploy
+  - test
+  - deploy_test
+  - deploy_prod
 
-cache:
-  key: ${CI_COMMIT_REF_SLUG}
-  paths:
-    - vendor/
-    - node_modules/
+default:
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh rsync
 
-deploy_test:
-  stage: deploy
+# ---------------------------
+# 1. ТЕСТЫ
+# ---------------------------
+run_tests:
+  stage: test
   script:
-    - echo "Deploying to test environment..."
+    - echo "Run Laravel tests"
+    - apk add --no-cache php82 php82-mbstring php82-xml php82-curl composer
+    - composer install --no-interaction --prefer-dist
+    - php artisan test
   only:
     - test
+    - merge_requests
 
-deploy_production:
-  stage: deploy
-  script:
-    - echo "Deploying to production environment..."
+# ---------------------------
+# 2. DEPLOY TO TEST
+# ---------------------------
+deploy_to_test:
+  stage: deploy_test
   only:
-    - prod
+    - test
+  script:
+    - mkdir -p ~/.ssh
+    - echo "$TEST_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H "$TEST_HOST" >> ~/.ssh/known_hosts
+
+    - echo "Deploy to TEST server"
+    - rsync -avz --delete \
+        --exclude="vendor" \
+        --exclude=".git" \
+        -e "ssh -i ~/.ssh/id_rsa" \
+        ./ "$TEST_USER@$TEST_HOST:$TEST_PATH"
+
+    - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && composer install --no-dev --optimize-autoloader"
+    - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && php artisan migrate --force"
+    - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && php artisan cache:clear && php artisan config:cache"
+
+# ---------------------------
+# 3. DEPLOY TO PROD (Только Мерж)
+# ---------------------------
+deploy_to_prod:
+  stage: deploy_prod
+  only:
+    - main
+  when: manual    # защищаем от автозапуска
+  script:
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H "$PROD_HOST" >> ~/.ssh/known_hosts
+
+    - echo "Deploy to PROD server"
+    - rsync -avz --delete \
+        --exclude="vendor" \
+        --exclude=".git" \
+        -e "ssh -i ~/.ssh/id_rsa" \
+        ./ "$PROD_USER@$PROD_HOST:$PROD_DIR"
+
+    - ssh "$PROD_USER@$PROD_HOST" "cd $PROD_DIR && composer install --no-dev --optimize-autoloader"
+    - ssh "$PROD_USER@$PROD_HOST" "cd $PROD_DIR && php artisan migrate --force"
+    - ssh "$PROD_USER@$PROD_HOST" "cd $PROD_DIR && php artisan cache:clear && php artisan config:cache"
