@@ -12,11 +12,14 @@ run_tests:
     - test
   script:
     - echo "Run Laravel tests"
-    - apt install -y php php-mbstring php-xml php-curl composer unzip    - composer install --no-interaction --prefer-dist
+    - apt update
+    - apt install -y php php-mbstring php-xml php-curl php-zip php-mysql composer unzip
+    - composer install --no-interaction --prefer-dist
     - php artisan test
   only:
     - test
     - merge_requests
+
 
 # ---------------------------
 # 2. DEPLOY TO TEST
@@ -48,7 +51,7 @@ deploy_to_test:
 deploy_to_prod:
   stage: deploy_prod
   only:
-    - main
+    - prod
   when: manual    # защищаем от автозапуска
   script:
     - mkdir -p ~/.ssh
