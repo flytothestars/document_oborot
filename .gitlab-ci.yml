@@ -6,7 +6,9 @@ stages:
 default:
   image: alpine:latest
   before_script:
-    - apk add --no-cache openssh rsync
+  - sudo apt update
+  - sudo apt install -y openssh-client rsync
+
 
 # ---------------------------
 # 1. ТЕСТЫ
