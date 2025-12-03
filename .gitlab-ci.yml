@@ -39,7 +39,7 @@ deploy_to_test:
     - chmod 600 ~/.ssh/id_rsa
     - ssh-keyscan -H "$TEST_HOST" >> ~/.ssh/known_hosts || true
     - echo "Deploy to TEST server"
-    - rsync -avz --delete --exclude=vendor --exclude=.git -e "ssh -i ~/.ssh/id_rsa" ./ "$TEST_USER@$TEST_HOST:$TEST_PATH"
+    - rsync -avz --delete-after --exclude='.env' --exclude='storage/' --exclude='builds/' -e "ssh -i ~/.ssh/id_rsa" ./ "$TEST_USER@$TEST_HOST:$TEST_PATH"
     - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && composer install --no-dev --optimize-autoloader"
     - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && php artisan migrate --force"
     - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && php artisan cache:clear && php artisan config:cache"
