@@ -3,13 +3,6 @@ stages:
   - deploy_test
   - deploy_prod
 
-default:
-  image: alpine:latest
-  before_script:
-  - sudo apt update
-  - sudo apt install -y openssh-client rsync
-
-
 # ---------------------------
 # 1. ТЕСТЫ
 # ---------------------------
