@@ -13,9 +13,10 @@ deploy:
     - test
   before_script:
     - echo "🚀 Preparing deploy..."
-    - "[[ \"$CI_COMMIT_BRANCH\" == \"test\" ]] && echo \"$SSH_PRIVATE_KEY\" | tr -d '\r' > /root/.ssh/test_rsa || true"
-    - chmod 600 /root/.ssh/test_rsa
-    - ssh-keyscan $SERVER_HOST >> /root/.ssh/known_hosts
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts 
   script:
     echo "Deploy script is currently disabled."
     # - |
