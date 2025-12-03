@@ -12,8 +12,7 @@ run_tests:
     - test
   script:
     - echo "Run Laravel tests"
-    - apk add --no-cache php82 php82-mbstring php82-xml php82-curl composer
-    - composer install --no-interaction --prefer-dist
+    - apt install -y php php-mbstring php-xml php-curl composer unzip    - composer install --no-interaction --prefer-dist
     - php artisan test
   only:
     - test
