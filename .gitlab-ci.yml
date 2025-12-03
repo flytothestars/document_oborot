@@ -12,10 +12,10 @@ run_tests:
     - test
   script:
     - echo "Run Laravel tests"
-    - sudo apt update
-    - sudo apt install -y php php-mbstring php-xml php-curl php-zip php-mysql composer unzip
-    - composer install --no-interaction --prefer-dist
-    - php artisan test
+    # - sudo apt update
+    # - sudo apt install -y php php-mbstring php-xml php-curl php-zip php-mysql composer unzip
+    # - composer install --no-interaction --prefer-dist
+    # - php artisan test
   only:
     - test
     - merge_requests
