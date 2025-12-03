@@ -9,6 +9,7 @@ class MokController extends Controller
 {
     public function create()
     {
+        // Hello world
         return view('document.mok.index');
     }
 }
