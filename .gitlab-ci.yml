@@ -26,6 +26,8 @@ run_tests:
 # ---------------------------
 deploy_to_test:
   stage: deploy_test
+  tags:
+    - test
   only:
     - test
   script:
