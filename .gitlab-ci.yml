@@ -13,8 +13,8 @@ deploy:
     - test
   before_script:
     - echo "🚀 Preparing deploy..."
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa_gitlab
-    - chmod 600 ~/.ssh/id_rsa_gitlab
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
     - ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
   script:
     - |
@@ -25,18 +25,18 @@ deploy:
         --exclude='builds/' \
         --exclude='vendor/' \
         --exclude='composer.lock' \
-        -e "ssh -i ~/.ssh/id_rsa_gitlab" . $SSH_USER@$SERVER_IP:$SERVER_PATH
+        -e "ssh -i ~/.ssh/id_rsa" . $SSH_USER@$SERVER_IP:$SERVER_PATH
 
       echo "🔄 Syncing composer.lock and migration hash..."
-      ssh -i ~/.ssh/id_rsa_gitlab $SSH_USER@$SERVER_IP "mkdir -p $SERVER_PATH/.deploy"
-      rsync -az -e "ssh -i ~/.ssh/id_rsa_gitlab" composer.lock $SSH_USER@$SERVER_IP:$SERVER_PATH/composer.lock
+      ssh -i ~/.ssh/id_rsa $SSH_USER@$SERVER_IP "mkdir -p $SERVER_PATH/.deploy"
+      rsync -az -e "ssh -i ~/.ssh/id_rsa" composer.lock $SSH_USER@$SERVER_IP:$SERVER_PATH/composer.lock
 
       MIGRATION_HASH=$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print $1 }')
       echo "$MIGRATION_HASH" > migration.hash
-      rsync -az -e "ssh -i ~/.ssh/id_rsa_gitlab" migration.hash $SSH_USER@$SERVER_IP:$SERVER_PATH/.deploy/migration.hash
+      rsync -az -e "ssh -i ~/.ssh/id_rsa" migration.hash $SSH_USER@$SERVER_IP:$SERVER_PATH/.deploy/migration.hash
 
       echo "🔧 Setting up Laravel..."
-      ssh -i ~/.ssh/id_rsa_gitlab $SSH_USER@$SERVER_IP "
+      ssh -i ~/.ssh/id_rsa $SSH_USER@$SERVER_IP "
         cd $SERVER_PATH &&
         # Проверка vendor
         if [ ! -d vendor ]; then
