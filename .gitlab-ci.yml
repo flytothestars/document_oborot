@@ -1,0 +1,126 @@
+
+
+
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  PHP_IMAGE: php:8.2
+  OS: ubuntu:22.04
+
+before_script:
+  - cp .env.testing .env
+
+# --------------------
+#        BUILD
+# --------------------
+build:
+  stage: build
+  image: ${PHP_IMAGE}
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-build
+    paths:
+      - vendor/
+  script:
+    - |
+      echo "🔧 Installing composer dependencies..."
+      if [ ! -d "vendor" ]; then
+        composer install --no-ansi --no-interaction --no-progress --prefer-dist
+      else
+        echo "✔ Vendor cached — skipping install"
+      fi
+
+    - php artisan key:generate
+    - php artisan config:cache
+    - php artisan route:cache
+
+# --------------------
+#         TEST
+# --------------------
+test:
+  stage: test
+  image: ${PHP_IMAGE}
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-test
+    paths:
+      - vendor/
+  script:
+    - composer install --no-ansi --no-interaction --no-progress --prefer-dist
+    - php artisan config:cache
+    - vendor/bin/phpunit
+
+# --------------------
+#        DEPLOY
+# --------------------
+deploy:
+  stage: deploy
+  image: ${OS}
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "test"'     # сервер 36
+      when: always
+    - if: '$CI_COMMIT_BRANCH == "prod"'     # сервер 10
+      when: manual                          # защищённая ветка
+  needs:
+    - build
+    - test
+
+  before_script:
+    - mkdir -p /root/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > /root/.ssh/id_rsa
+    - chmod 600 /root/.ssh/id_rsa
+    - ssh-keyscan $SERVER_HOST >> /root/.ssh/known_hosts
+
+  script:
+    - |
+      echo "🚀 Deploying branch $CI_COMMIT_BRANCH to $SERVER_HOST..."
+
+      # -------------------------------------
+      # 1) Синхронизация файлов
+      # -------------------------------------
+      rsync -az --delete-after \
+        --exclude='.env' \
+        --exclude='storage/' \
+        --exclude='builds/' \
+        -e "ssh -i /root/.ssh/id_rsa" . \
+        $SSH_USER@$SERVER_HOST:$SERVER_PATH
+
+      # -------------------------------------
+      # 2) Проверка composer.json
+      # -------------------------------------
+      echo "🔍 Checking composer.json changes..."
+      CHANGED_COMPOSER=$(git diff --name-only HEAD~1 HEAD | grep composer | wc -l)
+
+      if [ "$CHANGED_COMPOSER" -gt 0 ]; then
+        echo "📦 composer.json updated → composer install will run"
+        SSH_COMPOSER="composer install --no-ansi --no-interaction --no-progress --prefer-dist"
+      else
+        echo "✔ No composer updates → skipping composer install"
+        SSH_COMPOSER="echo 'Skipping composer install'"
+      fi
+
+      # -------------------------------------
+      # 3) Проверка новых миграций
+      # -------------------------------------
+      echo "🔍 Checking migrations..."
+      CHANGED_MIGRATIONS=$(git diff --name-only HEAD~1 HEAD | grep database/migrations | wc -l)
+
+      if [ "$CHANGED_MIGRATIONS" -gt 0 ]; then
+        echo "🛠 New migration files found → migrate will run"
+        SSH_MIGRATE="php artisan migrate --force"
+      else
+        echo "✔ No new migrations → skipping migrate"
+        SSH_MIGRATE="echo 'Skipping migrate'"
+      fi
+
+      # -------------------------------------
+      # 4) Команды на сервере
+      # -------------------------------------
+      ssh -i /root/.ssh/id_rsa $SSH_USER@$SERVER_HOST "
+        cd $SERVER_PATH &&
+        $SSH_COMPOSER &&
+        php artisan config:cache &&
+        $SSH_MIGRATE
+      "
+
