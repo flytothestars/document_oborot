@@ -58,7 +58,7 @@ deploy:
     - if: '$CI_COMMIT_BRANCH == "test"'     # сервер 36
       when: always
     - if: '$CI_COMMIT_BRANCH == "prod"'     # сервер 10
-      when: manual                          # защищённая ветка
+      when: manual                          
   needs:
     - build
     - test
