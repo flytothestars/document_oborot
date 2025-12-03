@@ -86,7 +86,7 @@ deploy_to_test:
 
       echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot8493038413:AAGOVSo-opBXNtk9iSn8mcXK6DRVTbZgqvY/sendMessage" \
-        -d "chat_id=5056513095" \
+        -d "chat_id=-5056513095" \
         -d "text=🚀 Начался деплой проекта на *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
         -d "parse_mode=Markdown"
   # script:
