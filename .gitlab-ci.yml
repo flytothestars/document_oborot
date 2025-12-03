@@ -30,8 +30,17 @@ deploy_to_test:
     - test
   only:
     - test
+  before_script:
+    - |
+      echo "📢 Sending Telegram notification..."
+      curl -s -X POST "https://api.telegram.org/bot8493038413:AAGOVSo-opBXNtk9iSn8mcXK6DRVTbZgqvY/sendMessage" \
+        -d "chat_id=-5056513095" \
+        -d "text=🔥🔥🔥 Начался деплой проекта IDoc на сервер(TEST) 10.10.10.47 *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
+        -d "parse_mode=Markdown"
   script:
     - |
+      
+
       echo "📦 Syncing project files to server..."
       rsync -az --delete-after \
         --exclude='.env' \
@@ -83,25 +92,14 @@ deploy_to_test:
         npm ci
         npm run build
       "
-
+  
+  after_script:
+    - |
       echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot8493038413:AAGOVSo-opBXNtk9iSn8mcXK6DRVTbZgqvY/sendMessage" \
         -d "chat_id=-5056513095" \
-        -d "text=🚀 Начался деплой проекта на *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
+        -d "text=🎉🎉🎉 Окончен деплой проекта IDoc на сервер(TEST) 10.10.10.47 *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
         -d "parse_mode=Markdown"
-  # script:
-  #   - echo "$TEST_HOST"
-  #   - echo "$TEST_USER"
-  #   - echo "$TEST_PATH"
-  #   - mkdir -p ~/.ssh
-  #   - echo "$TEST_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
-  #   - chmod 600 ~/.ssh/id_rsa
-  #   - ssh-keyscan -H "$TEST_HOST" >> ~/.ssh/known_hosts || true
-  #   - echo "Deploy to TEST server"
-  #   - rsync -avz --delete-after --exclude='.env' --exclude='storage/' --exclude='builds/' -e "ssh -i ~/.ssh/id_rsa" ./ "$TEST_USER@$TEST_HOST:$TEST_PATH"
-  #   - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && composer install --no-dev --optimize-autoloader"
-  #   - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && php artisan migrate --force"
-  #   - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && php artisan cache:clear && php artisan config:cache"
 
 # ---------------------------
 # 3. DEPLOY TO PROD (Только Мерж)
