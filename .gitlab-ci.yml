@@ -49,10 +49,6 @@ deploy_to_test:
       echo "$MIGRATION_HASH" > migration.hash
       rsync -az -e "ssh -i ~/.ssh/id_rsa" migration.hash $TEST_USER@$TEST_HOST:$TEST_PATH/.deploy/migration.hash
 
-      # Инициализация nvm
-      export NVM_DIR=\"\$HOME/.nvm\"
-      [ -s \"\$NVM_DIR/nvm.sh\" ] && \. \"\$NVM_DIR/nvm.sh\" &&
-      
       echo "🔧 Setting up Laravel..."
       ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "
         cd $TEST_PATH &&
@@ -89,8 +85,8 @@ deploy_to_test:
       "
 
       echo "📢 Sending Telegram notification..."
-      curl -s -X POST "https://api.telegram.org/bot7911294139:AAEj7H_WHekW6sWy7JRsoUAgC3mYnE4h4io/sendMessage" \
-        -d "chat_id=6121730288" \
+      curl -s -X POST "https://api.telegram.org/bot8493038413:AAGOVSo-opBXNtk9iSn8mcXK6DRVTbZgqvY/sendMessage" \
+        -d "chat_id=5056513095" \
         -d "text=🚀 Начался деплой проекта на *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
         -d "parse_mode=Markdown"
   # script:
