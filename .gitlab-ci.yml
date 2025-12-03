@@ -10,7 +10,7 @@ cache:
 deploy:
   stage: deploy
   tags:
-    - build
+    - test
   before_script:
     - echo "🚀 Preparing deploy..."
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa_gitlab
