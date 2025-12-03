@@ -31,18 +31,77 @@ deploy_to_test:
   only:
     - test
   script:
-    - echo "$TEST_HOST"
-    - echo "$TEST_USER"
-    - echo "$TEST_PATH"
-    - mkdir -p ~/.ssh
-    - echo "$TEST_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
-    - chmod 600 ~/.ssh/id_rsa
-    - ssh-keyscan -H "$TEST_HOST" >> ~/.ssh/known_hosts || true
-    - echo "Deploy to TEST server"
-    - rsync -avz --delete-after --exclude='.env' --exclude='storage/' --exclude='builds/' -e "ssh -i ~/.ssh/id_rsa" ./ "$TEST_USER@$TEST_HOST:$TEST_PATH"
-    - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && composer install --no-dev --optimize-autoloader"
-    - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && php artisan migrate --force"
-    - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && php artisan cache:clear && php artisan config:cache"
+    - |
+      echo "📦 Syncing project files to server..."
+      rsync -az --delete-after \
+        --exclude='.env' \
+        --exclude='storage/' \
+        --exclude='builds/' \
+        --exclude='vendor/' \
+        --exclude='composer.lock' \
+        -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
+
+      echo "🔄 Syncing composer.lock and migration hash..."
+      ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "mkdir -p $TEST_PATH/.deploy"
+      rsync -az -e "ssh -i ~/.ssh/id_rsa" composer.lock $TEST_USER@$TEST_HOST:$TEST_PATH/composer.lock
+
+      MIGRATION_HASH=$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print $1 }')
+      echo "$MIGRATION_HASH" > migration.hash
+      rsync -az -e "ssh -i ~/.ssh/id_rsa" migration.hash $TEST_USER@$TEST_HOST:$TEST_PATH/.deploy/migration.hash
+
+      echo "🔧 Setting up Laravel..."
+      ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "
+        cd $TEST_PATH &&
+        # Проверка vendor
+        if [ ! -d vendor ]; then
+          echo '📦 vendor/ not found, installing packages...'
+          composer install --no-ansi --no-interaction --no-progress --prefer-dist
+        elif ! cmp -s composer.lock vendor/.composer.lock; then
+          echo '🔁 composer.lock changed — re-installing dependencies'
+          composer install --no-ansi --no-interaction --no-progress --prefer-dist
+        else
+          echo '✅ No changes in composer.lock — skipping install'
+        fi &&
+        cp composer.lock vendor/.composer.lock &&
+
+        # Laravel настройки
+        php artisan config:clear &&
+        php artisan key:generate || true &&
+
+        # Проверка миграций
+        CURRENT_HASH=\$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print \$1 }')
+        PREV_HASH=\$(cat .deploy/migration.hash || echo '')
+
+        if [ \"\$CURRENT_HASH\" != \"\$PREV_HASH\" ]; then
+          echo '🧩 New migrations detected — running migrate'
+          php artisan migrate --force &&
+          echo \$CURRENT_HASH > .deploy/migration.hash
+        else
+          echo '✅ No migration changes — skipping migrate'
+        fi
+
+        npm ci
+        npm run build
+      "
+
+      echo "📢 Sending Telegram notification..."
+      curl -s -X POST "https://api.telegram.org/bot7911294139:AAEj7H_WHekW6sWy7JRsoUAgC3mYnE4h4io/sendMessage" \
+        -d "chat_id=6121730288" \
+        -d "text=🚀 Начался деплой проекта на *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
+        -d "parse_mode=Markdown"
+  # script:
+  #   - echo "$TEST_HOST"
+  #   - echo "$TEST_USER"
+  #   - echo "$TEST_PATH"
+  #   - mkdir -p ~/.ssh
+  #   - echo "$TEST_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+  #   - chmod 600 ~/.ssh/id_rsa
+  #   - ssh-keyscan -H "$TEST_HOST" >> ~/.ssh/known_hosts || true
+  #   - echo "Deploy to TEST server"
+  #   - rsync -avz --delete-after --exclude='.env' --exclude='storage/' --exclude='builds/' -e "ssh -i ~/.ssh/id_rsa" ./ "$TEST_USER@$TEST_HOST:$TEST_PATH"
+  #   - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && composer install --no-dev --optimize-autoloader"
+  #   - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && php artisan migrate --force"
+  #   - ssh "$TEST_USER@$TEST_HOST" "cd $TEST_PATH && php artisan cache:clear && php artisan config:cache"
 
 # ---------------------------
 # 3. DEPLOY TO PROD (Только Мерж)
