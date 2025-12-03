@@ -31,9 +31,9 @@ deploy_to_test:
   only:
     - test
   script:
-    - echo "TEST_HOST: $TEST_HOST"
-    - echo TEST_USER: $TEST_USER"
-    - echo "TEST_PATH: $TEST_PATH"
+    - echo "TEST_HOST: '$TEST_HOST'"
+    - echo "TEST_USER: '$TEST_USER'"
+    - echo "TEST_PATH: '$TEST_PATH'"
     - mkdir -p ~/.ssh
     - echo "$TEST_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
