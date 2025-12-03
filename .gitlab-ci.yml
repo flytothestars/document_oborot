@@ -17,6 +17,7 @@ deploy:
     - chmod 600 ~/.ssh/id_rsa
     - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts 
   script:
+    echo "Deploy script is currently disabled."
     # - |
     #   echo "📦 Syncing project files to server..."
     #   rsync -az --delete-after \
