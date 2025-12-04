@@ -120,7 +120,8 @@ deploy_to_prod:
         -d "parse_mode=Markdown"
   script:
     - |
-      
+      ssh -i ~/.ssh/id_rsa $PROD_USER@$PROD_HOST
+
       echo "=== SSH INIT ==="
       mkdir -p ~/.ssh
       cat <<EOF > ~/.ssh/id_rsa
