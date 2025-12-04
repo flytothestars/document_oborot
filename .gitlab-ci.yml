@@ -120,13 +120,12 @@ deploy_to_prod:
         -d "parse_mode=Markdown"
       
       echo "=== SSH INIT ==="
-      apt update && apt-get -y install openssh-client rsync
-      eval $(ssh-agent -s)
-
-      printf "%s" "$PROD_PRIVATE_KEY" | ssh-add -
       mkdir -p ~/.ssh
       chmod 700 ~/.ssh
-
+      printf "%s" "$PROD_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+      chmod 600 ~/.ssh/id_rsa
+      eval $(ssh-agent -s)
+      ssh-add ~/.ssh/id_rsa
       ssh-keyscan -H "$PROD_HOST" >> ~/.ssh/known_hosts || true
 
       ssh -o StrictHostKeyChecking=yes "$PROD_USER@$PROD_HOST" "echo connected"
