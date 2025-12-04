@@ -121,12 +121,11 @@ deploy_to_prod:
       
       echo "=== SSH INIT ==="
       mkdir -p ~/.ssh
-      echo "====================================== key start ================================"
+      apt update && apt-get -y install openssh-client rsync
       echo "$PROD_PRIVATE_KEY"
-      echo "$PROD_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
-      echo "====================================== key end ================================"
-      chmod 600 ~/.ssh/id_rsa
-      ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts || true
+      eval $(ssh-agent -s)
+      echo "$PROD_PRIVATE_KEY" | ssh-add -
+      echo "$SSH_HOST_KEY" > ~/.ssh/known_hosts
       
   script:
     - |
