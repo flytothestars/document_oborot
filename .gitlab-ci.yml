@@ -36,6 +36,7 @@ deploy_to_test:
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
         -d "chat_id=$TELEGRAM_CHAT_ID" \
         -d "text=🚀 *Деплой проекта IDoc начался!*
+        *Запустил:* $GITLAB_USER_EMAIL
         *Сервер:* $TEST_HOST
         *Ветка:* $CI_COMMIT_REF_NAME
         *Commit:* \`$CI_COMMIT_SHORT_SHA\`" \
@@ -52,6 +53,7 @@ deploy_to_test:
         --exclude='vendor/' \
         --exclude='composer.lock' \
         -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
+      
       RSYNC_EXIT_CODE=$?
 
       set -e
@@ -140,8 +142,12 @@ deploy_to_prod:
     - |
       echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
-        -d "chat_id=TELEGRAM_CHAT_ID" \
-        -d "text=🔥🔥🔥 Начался деплой проекта IDoc на сервер(PROD) 10.10.10.10 *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
+        -d "chat_id=$TELEGRAM_CHAT_ID" \
+        -d "text=🚀 *Деплой проекта IDoc начался!*
+        *Запустил:* $GITLAB_USER_EMAIL
+        *Сервер:* $PROD_HOST
+        *Ветка:* $CI_COMMIT_REF_NAME
+        *Commit:* \`$CI_COMMIT_SHORT_SHA\`" \
         -d "parse_mode=Markdown"
       
       echo "=== SSH INIT ==="
@@ -155,8 +161,9 @@ deploy_to_prod:
       ssh -i ~/.ssh/id_rsa "$PROD_USER@$PROD_HOST" "echo connected"
   script:
     - |
-
       echo "📦 Syncing project files to server..."
+      set +e
+      
       rsync -az --delete-after \
         --exclude='.env' \
         --exclude='storage/' \
@@ -164,6 +171,20 @@ deploy_to_prod:
         --exclude='vendor/' \
         --exclude='composer.lock' \
         -e "ssh -i ~/.ssh/id_rsa" . $PROD_USER@$PROD_HOST:$PROD_PATH
+
+      RSYNC_EXIT_CODE=$?
+
+      set -e
+
+      if [ $RSYNC_EXIT_CODE -eq 0 ] || [ $RSYNC_EXIT_CODE -eq 23 ]; then
+          # 23 — частичная передача (например, файлы не изменились) — тоже считаем успехом
+          DEPLOY_STATUS="success"
+      else
+          DEPLOY_STATUS="fail"
+          DEPLOY_ERROR="Ошибка при синхронизации файлов (rsync code: $RSYNC_EXIT_CODE)"
+      fi
+
+      echo "DEPLOY_STATUS: $DEPLOY_STATUS"
 
       echo "🔄 Syncing composer.lock and migration hash..."
       ssh -i ~/.ssh/id_rsa $PROD_USER@$PROD_HOST "mkdir -p $PROD_PATH/.deploy"
@@ -207,11 +228,19 @@ deploy_to_prod:
         npm ci
         npm run build
       "
-  
-  after_script:
-    - |
-      echo "📢 Sending Telegram notification..."
+      if [ "$DEPLOY_STATUS" = "success" ]; then
+        STATUS_TEXT="✅ 🎉 *Деплой успешно завершён!*
+        *Сервер:* $PROD_HOST
+        *Ветка:* $CI_COMMIT_REF_NAME
+        *Commit:* \`$CI_COMMIT_SHORT_SHA\`"
+      else
+        STATUS_TEXT="❌ 🔥 *Деплой завершился с ошибкой!*
+        *Сервер:* $PROD_HOST
+        *Ветка:* $CI_COMMIT_REF_NAME
+        *Commit:* \`$CI_COMMIT_SHORT_SHA\`"
+      fi
+
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
-        -d "chat_id=TELEGRAM_CHAT_ID" \
-        -d "text=🎉🎉🎉 Окончен деплой проекта IDoc на сервер(PROD) 10.10.10.10 *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
+        -d "chat_id=$TELEGRAM_CHAT_ID" \
+        -d "text=$STATUS_TEXT" \
         -d "parse_mode=Markdown"
