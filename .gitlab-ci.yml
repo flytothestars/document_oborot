@@ -118,6 +118,13 @@ deploy_to_prod:
         -d "chat_id=-5056513095" \
         -d "text=🔥🔥🔥 Начался деплой проекта IDoc на сервер(PROD) 10.10.10.10 *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
         -d "parse_mode=Markdown"
+      
+      echo "=== SSH INIT ==="
+      mkdir -p ~/.ssh
+      echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+      chmod 600 ~/.ssh/id_rsa
+      ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts || true
+      chmod 644 ~/.ssh/known_hosts  
     
   script:
     - |
