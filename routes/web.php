@@ -9,6 +9,9 @@ Route::get('/', function () {
 
 Route::group(['prefix' => 'document'], function () {
     Route::group(['prefix' => 'mok'], function () {
-        Route::get('/', [MokController::class, 'create'])->name('document.mok.create');
+        Route::get('/iframe', [MokController::class, 'iframe'])->name('document.mok.iframe');
+    });
+    Route::group(['prefix' => 'app'], function () {
+    
     });
 });

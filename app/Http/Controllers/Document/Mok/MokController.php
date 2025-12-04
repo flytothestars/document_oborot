@@ -7,9 +7,9 @@ use Illuminate\Http\Request;
 
 class MokController extends Controller
 {
-    public function create()
+    public function iframe()
     {
         // Hello world
-        return view('document.mok.index');
+        return view('document.mok.iframe');
     }
 }
