@@ -49,7 +49,7 @@ deploy_to_test:
         --exclude='builds/' \
         --exclude='vendor/' \
         --exclude='composer.lock' \
-        -e "ssh -i ~/.ssh/id_rsa" . $TES_USER@$TEST_HOST:$TEST_PATH; then
+        -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH; then
           DEPLOY_STATUS="success"
       else
           DEPLOY_STATUS="failed"
