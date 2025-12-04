@@ -43,17 +43,20 @@ deploy_to_test:
   script:
     - |
       echo "📦 Syncing project files to server..."
-      if rsync -az --delete-after \
+      rsync -az --delete-after \
         --exclude='.env' \
         --exclude='storage/' \
         --exclude='builds/' \
         --exclude='vendor/' \
         --exclude='composer.lock' \
-        -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH; then
+        -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
+      RSYNC_EXIT_CODE=$?
+
+      if [ $RSYNC_EXIT_CODE -eq 0 ]; then
           DEPLOY_STATUS="success"
       else
-          DEPLOY_STATUS="failed"
-          exit 1
+          DEPLOY_STATUS="fail"
+          DEPLOY_ERROR="Ошибка при синхронизации файлов (rsync code: $RSYNC_EXIT_CODE)"
       fi
 
       echo "🔄 Syncing composer.lock and migration hash..."
