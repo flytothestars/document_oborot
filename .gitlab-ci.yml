@@ -36,22 +36,25 @@ deploy_to_test:
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
         -d "chat_id=$TELEGRAM_CHAT_ID" \
         -d "text=🚀 *Деплой проекта IDoc начался!*
-        *Сервер:* $DEPLOY_SERVER
+        *Сервер:* $TEST_HOST
         *Ветка:* $CI_COMMIT_REF_NAME
         *Commit:* \`$CI_COMMIT_SHORT_SHA\`" \
         -d "parse_mode=Markdown"
   script:
     - |
-      
-
       echo "📦 Syncing project files to server..."
-      rsync -az --delete-after \
+      if rsync -az --delete-after \
         --exclude='.env' \
         --exclude='storage/' \
         --exclude='builds/' \
         --exclude='vendor/' \
         --exclude='composer.lock' \
-        -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
+        -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH; then
+          DEPLOY_STATUS="success"
+      else
+          DEPLOY_STATUS="failed"
+          exit 1
+      fi
 
       echo "🔄 Syncing composer.lock and migration hash..."
       ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "mkdir -p $TEST_PATH/.deploy"
@@ -99,16 +102,20 @@ deploy_to_test:
   after_script:
     - |
       if [ "$DEPLOY_STATUS" = "success" ]; then
-        STATUS_EMOJI="✅"
-        STATUS_TEXT="Деплой успешно завершён!"
+        STATUS_TEXT="✅ 🎉 *Деплой успешно завершён!*
+        *Сервер:* $TEST_HOST
+        *Ветка:* $CI_COMMIT_REF_NAME
+        *Commit:* \`$CI_COMMIT_SHORT_SHA\`"
       else
-        STATUS_EMOJI="❌"
-        STATUS_TEXT="Деплой завершился с ошибкой!"
+        STATUS_TEXT="❌ 🔥 *Деплой завершился с ошибкой!*
+        *Сервер:* $TEST_HOST
+        *Ветка:* $CI_COMMIT_REF_NAME
+        *Commit:* \`$CI_COMMIT_SHORT_SHA\`"
       fi
 
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
         -d "chat_id=$TELEGRAM_CHAT_ID" \
-        -d "text=" \
+        -d "text=$STATUS_TEXT" \
         -d "parse_mode=Markdown"
 
 # ---------------------------
