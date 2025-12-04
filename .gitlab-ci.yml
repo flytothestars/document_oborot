@@ -35,23 +35,22 @@ deploy_to_test:
       echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
         -d "chat_id=$TELEGRAM_CHAT_ID" \
-        -d "text=$BEFORE_TEXT" \
+        -d "text=Начался деплой проекта IDoc на 
+        сервер(TEST) 10.10.10.47 
+        *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
         -d "parse_mode=Markdown"
   script:
     - |
+      
+
       echo "📦 Syncing project files to server..."
-      if rsync -az --delete-after \
+      rsync -az --delete-after \
         --exclude='.env' \
         --exclude='storage/' \
         --exclude='builds/' \
         --exclude='vendor/' \
         --exclude='composer.lock' \
-        -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH; then
-          DEPLOY_STATUS="success"
-      else
-          DEPLOY_STATUS="failed"
-          DEPLOY_ERROR="Ошибка при синхронизации файлов на тестовый сервер."
-      fi
+        -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
 
       echo "🔄 Syncing composer.lock and migration hash..."
       ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "mkdir -p $TEST_PATH/.deploy"
@@ -105,16 +104,10 @@ deploy_to_test:
         STATUS_EMOJI="❌"
         STATUS_TEXT="Деплой завершился с ошибкой!"
       fi
-      echo "📢 Sending Telegram notification..."
+
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
         -d "chat_id=$TELEGRAM_CHAT_ID" \
-        -d "text=$(cat <<'EOF'
-        🔥 *Деплой проекта IDoc начался!*
-        *Сервер:* '"$DEPLOY_SERVER"'
-        *Ветка:* '"$CI_COMMIT_REF_NAME"'
-        *Commit:* `'"$CI_COMMIT_SHORT_SHA"'`
-        EOF
-        )" \
+        -d "text=" \
         -d "parse_mode=Markdown"
 
 # ---------------------------
@@ -129,16 +122,10 @@ deploy_to_prod:
   when: manual    # защищаем от автозапуска
   before_script:
     - |
-      echo "📢 Sending Telegram notification about start..."
+      echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
-        -d "chat_id=$TELEGRAM_CHAT_ID" \
-        -d "text=$(cat <<EOF
-          🔥 *Деплой проекта IDoc начался!*
-          *Сервер:* $DEPLOY_SERVER
-          *Ветка:* $CI_COMMIT_REF_NAME
-          *Commit:* \`$CI_COMMIT_SHORT_SHA\`
-          EOF
-        )" \
+        -d "chat_id=TELEGRAM_CHAT_ID" \
+        -d "text=🔥🔥🔥 Начался деплой проекта IDoc на сервер(PROD) 10.10.10.10 *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
         -d "parse_mode=Markdown"
       
       echo "=== SSH INIT ==="
@@ -154,18 +141,13 @@ deploy_to_prod:
     - |
 
       echo "📦 Syncing project files to server..."
-      if rsync -az --delete-after \
+      rsync -az --delete-after \
         --exclude='.env' \
         --exclude='storage/' \
         --exclude='builds/' \
         --exclude='vendor/' \
         --exclude='composer.lock' \
-        -e "ssh -i ~/.ssh/id_rsa" . $PROD_USER@$PROD_HOST:$PROD_PATH; then
-          DEPLOY_STATUS="success"
-      else
-          DEPLOY_STATUS="failed"
-          DEPLOY_ERROR="Ошибка при синхронизации файлов на продакшен сервер."
-      fi
+        -e "ssh -i ~/.ssh/id_rsa" . $PROD_USER@$PROD_HOST:$PROD_PATH
 
       echo "🔄 Syncing composer.lock and migration hash..."
       ssh -i ~/.ssh/id_rsa $PROD_USER@$PROD_HOST "mkdir -p $PROD_PATH/.deploy"
@@ -213,22 +195,7 @@ deploy_to_prod:
   after_script:
     - |
       echo "📢 Sending Telegram notification..."
-      if [ "$DEPLOY_STATUS" = "success" ]; then
-        STATUS_EMOJI="✅"
-        STATUS_TEXT="Деплой успешно завершён!"
-      else
-        STATUS_EMOJI="❌"
-        STATUS_TEXT="Деплой завершился с ошибкой!"
-      fi
-
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
-        -d "chat_id=$TELEGRAM_CHAT_ID" \
-        -d "text=$(cat <<EOF
-        $STATUS_EMOJI *$STATUS_TEXT*
-        *Сервер:* $DEPLOY_SERVER
-        *Ветка:* $CI_COMMIT_REF_NAME
-        *Commit:* \`$CI_COMMIT_SHORT_SHA\`
-        ${DEPLOY_ERROR:+*Ошибка:* $DEPLOY_ERROR}
-        EOF
-        )" \
+        -d "chat_id=TELEGRAM_CHAT_ID" \
+        -d "text=🎉🎉🎉 Окончен деплой проекта IDoc на сервер(PROD) 10.10.10.10 *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
         -d "parse_mode=Markdown"
