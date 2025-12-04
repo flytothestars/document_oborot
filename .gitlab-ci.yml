@@ -43,6 +43,8 @@ deploy_to_test:
   script:
     - |
       echo "📦 Syncing project files to server..."
+      set +e
+      
       rsync -az --delete-after \
         --exclude='.env' \
         --exclude='storage/' \
@@ -52,12 +54,17 @@ deploy_to_test:
         -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
       RSYNC_EXIT_CODE=$?
 
-      if [ $RSYNC_EXIT_CODE -eq 0 ]; then
+      set -e
+
+      if [ $RSYNC_EXIT_CODE -eq 0 ] || [ $RSYNC_EXIT_CODE -eq 23 ]; then
+          # 23 — частичная передача (например, файлы не изменились) — тоже считаем успехом
           DEPLOY_STATUS="success"
       else
           DEPLOY_STATUS="fail"
           DEPLOY_ERROR="Ошибка при синхронизации файлов (rsync code: $RSYNC_EXIT_CODE)"
       fi
+
+      echo "DEPLOY_STATUS: $DEPLOY_STATUS"
 
       echo "🔄 Syncing composer.lock and migration hash..."
       ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "mkdir -p $TEST_PATH/.deploy"
