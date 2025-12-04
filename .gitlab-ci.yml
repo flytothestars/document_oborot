@@ -35,10 +35,10 @@ deploy_to_test:
       echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
         -d "chat_id=$TELEGRAM_CHAT_ID" \
-        -d "text=Deploy 
-        сервер(TEST) 10.10.10.47
-        Проекта IDoc
-        *${CI_COMMIT_REF_NAME}* (commit: ${CI_COMMIT_SHORT_SHA})" \
+        -d "text=🚀 *Деплой проекта IDoc начался!*
+        *Сервер:* $DEPLOY_SERVER
+        *Ветка:* $CI_COMMIT_REF_NAME
+        *Commit:* \`$CI_COMMIT_SHORT_SHA\`" \
         -d "parse_mode=Markdown"
   script:
     - |
