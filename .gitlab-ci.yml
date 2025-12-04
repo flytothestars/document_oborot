@@ -121,6 +121,11 @@ deploy_to_prod:
   script:
     - |
       
+      - echo "=== SSH INIT ==="
+      - mkdir -p ~/.ssh
+      - echo "$PROD_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+      - chmod 600 ~/.ssh/id_rsa
+      - ssh-keyscan -H "$PROD_HOST" >> ~/.ssh/known_hosts || true
 
       echo "📦 Syncing project files to server..."
       rsync -az --delete-after \
