@@ -22,3 +22,5 @@ Route::middleware(['moodle.token', 'auth'])->group(function () {
         });
     });
 });
+
+// test
