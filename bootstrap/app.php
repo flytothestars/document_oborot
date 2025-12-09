@@ -11,7 +11,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'moodle.token' => \App\Http\Middleware\ValidateMoodleToken::class
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

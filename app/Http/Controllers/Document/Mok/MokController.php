@@ -9,7 +9,6 @@ class MokController extends Controller
 {
     public function iframe()
     {
-        // Hello world
         return view('document.mok.iframe');
     }
 }

@@ -40,6 +40,11 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        'moodle' => [
+            'driver' => 'session',
+            'provider' => 'moodle',
+        ],
     ],
 
     /*
@@ -65,6 +70,10 @@ return [
             'model' => env('AUTH_MODEL', App\Models\User::class),
         ],
 
+        'moodle' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\Moodle\PortalPersons::class,
+        ],
         // 'users' => [
         //     'driver' => 'database',
         //     'table' => 'users',
