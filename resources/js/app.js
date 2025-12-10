@@ -13,7 +13,7 @@ document.querySelectorAll('[data-vue-component]').forEach(el => {
     const props = JSON.parse(el.dataset.props || '{}');
 
     if (componentName === 'Editor') {
-        import('./Сomponents/Editor.vue').then(({ default: comp }) => {
+        import('../components/Editor.vue').then(({ default: comp }) => {
             createApp(comp, { ...props }).mount(el)
         })
     }
