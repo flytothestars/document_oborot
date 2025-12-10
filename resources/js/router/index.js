@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import Editor from '../Components/Editor.vue';
+import Editor from '../сomponents/Editor.vue';
 
 const routes = [
     { path: '/', component: Editor }
