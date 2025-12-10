@@ -27,7 +27,6 @@ const props = defineProps({
   variables: Object
 })
 
-/* ---------- 1. Создаем Node для переменных ---------- */
 const Variable = Node.create({
   name: 'variable',
   group: 'inline',
@@ -45,7 +44,6 @@ const Variable = Node.create({
   }
 })
 
-/* ---------- 2. Создаем редактор ---------- */
 const editor = ref(
   new Editor({
     content: props.content || '<p>Начните писать...</p>',
@@ -55,7 +53,6 @@ const editor = ref(
 
 onBeforeUnmount(() => editor.value.destroy())
 
-/* ---------- 3. Вставка переменной ---------- */
 const addVariable = (name, value) => {
   editor.value.chain().focus().insertContent({
     type: 'variable',
@@ -63,13 +60,10 @@ const addVariable = (name, value) => {
   }).run()
 }
 
-/* ---------- 4. Сохранение контента ---------- */
 const saveContent = () => {
   const html = editor.value.getHTML()
   console.log(html)
-  // Можно отправить axios.post('/documents', { content: html })
 }
 </script>
 
-<style scoped>
-</style>
+<style scoped></style>
