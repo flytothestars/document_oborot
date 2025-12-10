@@ -9,6 +9,12 @@ class MokController extends Controller
 {
     public function iframe()
     {
-        return view('document.mok.iframe');
+        $student = (object) [
+            'fio' => 'Иван Иванов',
+            'kurs' => '2',
+            'faculty' => 'Информатика',
+        ];
+
+        return view('document.mok.iframe', compact('student'));
     }
 }
