@@ -13,8 +13,8 @@
 </head>
 <body class="bg-gray-100">
 
-    <div id="app"></div>
-    <!-- {{-- Верхнее меню / header --}}
+    <!-- <div id="app"></div> -->
+    {{-- Верхнее меню / header --}}
     @include('layouts.header')
 
     <main class="container mx-auto mt-6">
@@ -25,7 +25,7 @@
     @include('layouts.footer')
 
     {{-- Скрипты для отдельных страниц --}}
-    @stack('scripts') -->
+    @stack('scripts')
 
 </body>
 </html>
