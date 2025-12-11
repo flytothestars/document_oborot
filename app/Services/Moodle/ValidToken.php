@@ -7,7 +7,7 @@ use App\Models\Moodle\PortalPersons;
 
 class ValidToken
 {
-    public function validateToken(string $token, string $sesskey): PortalPersons|bool
+    public static function validateToken(string $token, string $sesskey): PortalPersons|bool
     {
         $token = Token::with('user')
             ->where('token', $token)

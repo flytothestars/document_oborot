@@ -8,13 +8,6 @@ use Illuminate\Support\Facades\Auth;
 
 class ValidateMoodleToken
 {
-    protected $moodle;
-
-    public function __construct(ValidToken $moodle)
-    {
-        $this->moodle = $moodle;
-    }
-
     public function handle($request, Closure $next)
     {
         Auth::shouldUse('moodle');
@@ -35,7 +28,7 @@ class ValidateMoodleToken
             }
         }
 
-        $user = $this->moodle->validateToken($token, $sesskey);
+        $user = ValidToken::validateToken($token, $sesskey);
 
         if (!$user) {
             return response()->json(['error' => 'Invalid token'], 401);
