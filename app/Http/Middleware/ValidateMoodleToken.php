@@ -8,12 +8,6 @@ use Illuminate\Support\Facades\Auth;
 
 class ValidateMoodleToken
 {
-    protected $moodle;
-
-    public function __construct(ValidToken $moodle)
-    {
-        $this->moodle = $moodle;
-    }
 
     public function handle($request, Closure $next)
     {
@@ -39,7 +33,6 @@ class ValidateMoodleToken
                 return response()->json(['error' => 'Token missing'], 401);
             }
         }
-
         // Валидируем токен
         $user = ValidToken::validateToken($token, $sesskey);
 

@@ -2,7 +2,6 @@
 
 namespace App\Services\Moodle;
 
-use Illuminate\Support\Facades\Http;
 use App\Models\Moodle\Token;
 use App\Models\Moodle\PortalPersons;
 
