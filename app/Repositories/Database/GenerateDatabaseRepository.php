@@ -6,7 +6,7 @@ use App\Repositories\GenerateRepositoryInterface;
 use App\DTO\GenerateInDto;
 use App\DTO\GenerateOutDto;
 
-class GenerateDatabaseResository implements GenerateRepositoryInterface
+class GenerateDatabaseRepository implements GenerateRepositoryInterface
 {
     public function generate(GenerateInDto $dto): GenerateOutDto
     {
@@ -15,12 +15,13 @@ class GenerateDatabaseResository implements GenerateRepositoryInterface
                 'contract'     => $this->generateContract($dto->userId),
                 'certificate'  => $this->generateCertificate($dto->userId),
                 default        => throw new \Exception('Unknown type'),
-        });
+            }
+        );
     }
 
     private function generateContract(int $userId): string
     {
-        return "URL-to-generated-contract";
+        return "https://www.google.com";
     }
 
     private function generateCertificate(int $userId): string

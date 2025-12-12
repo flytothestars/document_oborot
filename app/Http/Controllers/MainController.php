@@ -4,17 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\GenerateUrlRequest;
 use App\Actions\Main\GenerateAction;
-use App\DTO\GenerateInDTO;
+use App\DTO\GenerateInDto;
+use Illuminate\Http\Request;
 
 class MainController extends Controller
 {
-    public function generate(GenerateUrlRequest $request, GenerateAction $action) {
-        // return $action(
-        //     new GenerateInDTO(
-        //         type: $request->get('document_type'),
-        //         userId: $request->get('user_id')
-        //     )
-        // );
-        return view('loader');
+    public function generate(
+        string $type,
+        int $id,
+        GenerateAction $action
+    ) {
+        $url = $action(
+                new GenerateInDto(
+                    type: $type,
+                    userId: $id
+                ))->url;
+        return view('loader', compact('url'));
     }
 }
