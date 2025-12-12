@@ -5,6 +5,7 @@ namespace App\Repositories\Database;
 use App\Repositories\GenerateRepositoryInterface;
 use App\DTO\GenerateInDto;
 use App\DTO\GenerateOutDto;
+use App\Models\Document;
 
 class GenerateDatabaseRepository implements GenerateRepositoryInterface
 {
@@ -21,7 +22,16 @@ class GenerateDatabaseRepository implements GenerateRepositoryInterface
 
     private function generateContract(int $userId): string
     {
-        return "https://www.google.com";
+        $document = Document::create([
+            'type' => 'contract',
+            'user_id' => $userId,
+            'url' => '',
+        ]);
+
+        $documentUrl = config('app.url') . "/document/mok/contract/{$document->uuid}";
+        $document->update(['url' => $documentUrl]);
+
+        return $documentUrl;
     }
 
     private function generateCertificate(int $userId): string
