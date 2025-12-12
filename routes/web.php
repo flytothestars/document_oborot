@@ -10,7 +10,7 @@ Route::get('/', function () {
 });
 
 
-Route::get('/generateUrl', [MainController::class, 'generate'])->name('generate.url');
+Route::get('/generate', [MainController::class, 'generate'])->name('generate.url');
 
 Route::group(['prefix' => 'document'], function () {
     Route::group(['prefix' => 'mok'], function () {
