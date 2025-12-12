@@ -88,16 +88,32 @@ deploy_to_test:
         php artisan key:generate || true &&
 
         # Проверка миграций
-        CURRENT_HASH=\$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print \$1 }')
-        PREV_HASH=\$(cat .deploy/migration.hash || echo '')
+        # CURRENT_HASH=\$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print \$1 }')
+        # PREV_HASH=\$(cat .deploy/migration.hash || echo '')
 
-        if [ \"\$CURRENT_HASH\" != \"\$PREV_HASH\" ]; then
+        # if [ \"\$CURRENT_HASH\" != \"\$PREV_HASH\" ]; then
+        #   echo '🧩 New migrations detected — running migrate'
+        #   php artisan migrate --force &&
+        #   echo \$CURRENT_HASH > .deploy/migration.hash
+        # else
+        #   echo '✅ No migration changes — skipping migrate'
+        # fi
+        CURRENT_HASH=$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print $1 }')
+        PREV_HASH=$(cat .deploy/migration.hash || echo '')
+
+        if [ "$CURRENT_HASH" != "$PREV_HASH" ]; then
           echo '🧩 New migrations detected — running migrate'
-          php artisan migrate --force &&
-          echo \$CURRENT_HASH > .deploy/migration.hash
+          if php artisan migrate --force; then
+              echo $CURRENT_HASH > .deploy/migration.hash
+              echo "✅ Migrations completed"
+          else
+              echo "❌ Migrations failed!"
+              exit 1
+          fi
         else
           echo '✅ No migration changes — skipping migrate'
         fi
+
 
         npm ci
         npm run build
@@ -110,7 +126,7 @@ deploy_to_test:
           DEPLOY_STATUS="fail"
           DEPLOY_ERROR="Ошибка при деплое (RSYNC=$RSYNC_EXIT_CODE, SSH=$SSH_EXIT_CODE)"
       fi
-      
+
       if [ "$DEPLOY_STATUS" = "success" ]; then
         STATUS_TEXT="✅ 🎉 *Деплой успешно завершён!*
         *Сервер:* $TEST_HOST
