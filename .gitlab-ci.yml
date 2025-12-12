@@ -58,14 +58,6 @@ deploy_to_test:
 
       set -e
 
-      if [ $RSYNC_EXIT_CODE -eq 0 ] || [ $RSYNC_EXIT_CODE -eq 23 ]; then
-          # 23 — частичная передача (например, файлы не изменились) — тоже считаем успехом
-          DEPLOY_STATUS="success"
-      else
-          DEPLOY_STATUS="fail"
-          DEPLOY_ERROR="Ошибка при синхронизации файлов (rsync code: $RSYNC_EXIT_CODE)"
-      fi
-
       echo "DEPLOY_STATUS: $DEPLOY_STATUS"
 
       echo "🔄 Syncing composer.lock and migration hash..."
@@ -77,7 +69,7 @@ deploy_to_test:
       rsync -az -e "ssh -i ~/.ssh/id_rsa" migration.hash $TEST_USER@$TEST_HOST:$TEST_PATH/.deploy/migration.hash
 
       echo "🔧 Setting up Laravel..."
-      ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "
+      ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "set -e
         cd $TEST_PATH &&
         # Проверка vendor
         if [ ! -d vendor ]; then
@@ -110,6 +102,15 @@ deploy_to_test:
         npm ci
         npm run build
       "
+      SSH_EXIT_CODE=$?
+
+      if [ $SSH_EXIT_CODE -eq 0 ] && ([ $RSYNC_EXIT_CODE -eq 0 ] || [ $RSYNC_EXIT_CODE -eq 23 ]); then
+          DEPLOY_STATUS="success"
+      else
+          DEPLOY_STATUS="fail"
+          DEPLOY_ERROR="Ошибка при деплое (RSYNC=$RSYNC_EXIT_CODE, SSH=$SSH_EXIT_CODE)"
+      fi
+      
       if [ "$DEPLOY_STATUS" = "success" ]; then
         STATUS_TEXT="✅ 🎉 *Деплой успешно завершён!*
         *Сервер:* $TEST_HOST
