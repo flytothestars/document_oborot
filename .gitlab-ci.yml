@@ -31,6 +31,24 @@ deploy_to_test:
   only:
     - test
   before_script:
+    # Устанавливаем SSH клиент (если нужно)
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - 'which rsync || ( apt-get update -y && apt-get install rsync -y )'
+    
+    # Настраиваем SSH
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    
+    # Записываем приватный ключ
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    
+    # Добавляем хост в known_hosts
+    - ssh-keyscan -H $TEST_HOST >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+    
+    # Тестируем подключение (опционально)
+    - ssh -i ~/.ssh/id_rsa -o BatchMode=yes $TEST_USER@$TEST_HOST "echo SSH connection successful"
     - |
       echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
