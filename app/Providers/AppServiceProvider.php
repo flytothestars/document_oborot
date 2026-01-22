@@ -3,8 +3,8 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use App\Repositories\GenerateRepositoryInterface;
-use App\Repositories\Database\GenerateDatabaseRepository;
+use App\Repositories\Interfaces\DocumentRepositoryInterface;
+use App\Repositories\Database\DocumentRepository;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -13,7 +13,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(GenerateRepositoryInterface::class, GenerateDatabaseRepository::class); 
+        $this->app->bind(DocumentRepositoryInterface::class, DocumentRepository::class);
     }
 
     /**
