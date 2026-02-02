@@ -3,6 +3,10 @@ stages:
   - deploy_test
   - deploy_prod
 
+variables:
+  # Добавляем переменные для SSH
+  SSH_PRIVATE_KEY: "$TEST_PRIVATE_KEY"  # По умолчанию для теста
+
 # ---------------------------
 # 1. ТЕСТЫ
 # ---------------------------
@@ -20,7 +24,6 @@ run_tests:
     - test
     - merge_requests
 
-
 # ---------------------------
 # 2. DEPLOY TO TEST
 # ---------------------------
@@ -31,6 +34,32 @@ deploy_to_test:
   only:
     - test
   before_script:
+    # Инициализация SSH для тестового сервера
+    - |
+      echo "=== SSH INIT for TEST ==="
+      mkdir -p ~/.ssh
+      chmod 700 ~/.ssh
+      # Копируем приватный ключ из переменной TEST_PRIVATE_KEY
+      echo "$TEST_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+      chmod 600 ~/.ssh/id_rsa
+      
+      # Настраиваем SSH конфиг
+      cat > ~/.ssh/config << EOF
+        Host test-server
+            HostName $TEST_HOST
+            User $TEST_USER
+            IdentityFile ~/.ssh/id_rsa
+            StrictHostKeyChecking no
+        EOF
+      
+      chmod 600 ~/.ssh/config
+      ssh-keyscan -H "$TEST_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+      
+      # Тестируем соединение
+      echo "Testing SSH connection to test server..."
+      ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "echo 'SSH connection successful'"
+    
+    # Telegram уведомление
     - |
       echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
@@ -41,109 +70,143 @@ deploy_to_test:
         *Ветка:* $CI_COMMIT_REF_NAME
         *Commit:* \`$CI_COMMIT_SHORT_SHA\`" \
         -d "parse_mode=Markdown"
+  
   script:
     - |
-      echo "📦 Syncing project files to server..."
+      echo "📦 Syncing project files to test server..."
       set +e
       
+      # Используем ключ из домашней директории gitlab-runner
       rsync -az --delete-after \
         --exclude='.env' \
         --exclude='storage/' \
         --exclude='builds/' \
         --exclude='vendor/' \
         --exclude='composer.lock' \
-        -e "ssh -i /root/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
+        --exclude='node_modules/' \
+        --exclude='.git/' \
+        --exclude='.gitlab-ci.yml' \
+        -e "ssh -i ~/.ssh/id_rsa -o BatchMode=yes -o ConnectTimeout=5" \
+        ./ \
+        $TEST_USER@$TEST_HOST:$TEST_PATH
       
       RSYNC_EXIT_CODE=$?
-
       set -e
-
-      echo "DEPLOY_STATUS: $DEPLOY_STATUS"
-
-      echo "🔄 Syncing composer.lock and migration hash..."
-      ssh -i /root/.ssh/id_rsa $TEST_USER@$TEST_HOST "mkdir -p $TEST_PATH/.deploy"
-      rsync -az -e "ssh -i /root/.ssh/id_rsa" composer.lock $TEST_USER@$TEST_HOST:$TEST_PATH/composer.lock
-
-      MIGRATION_HASH=$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print $1 }')
-      echo "$MIGRATION_HASH" > migration.hash
-      rsync -az -e "ssh -i /root/.ssh/id_rsa" migration.hash $TEST_USER@$TEST_HOST:$TEST_PATH/.deploy/migration.hash
-
-      echo "🔧 Setting up Laravel..."
-      ssh -i /root/.ssh/id_rsa $TEST_USER@$TEST_HOST "set -e
-        cd $TEST_PATH &&
-        # Проверка vendor
-        if [ ! -d vendor ]; then
-          echo '📦 vendor/ not found, installing packages...'
-          composer install --no-ansi --no-interaction --no-progress --prefer-dist
-        elif ! cmp -s composer.lock vendor/.composer.lock; then
-          echo '🔁 composer.lock changed — re-installing dependencies'
-          composer install --no-ansi --no-interaction --no-progress --prefer-dist
-        else
-          echo '✅ No changes in composer.lock — skipping install'
-        fi &&
-        cp composer.lock vendor/.composer.lock &&
-
-        # Laravel настройки
-        php artisan optimize &&
-        php artisan key:generate || true &&
-
-        # Проверка миграций
-        # CURRENT_HASH=\$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print \$1 }')
-        # PREV_HASH=\$(cat .deploy/migration.hash || echo '')
-
-        # if [ \"\$CURRENT_HASH\" != \"\$PREV_HASH\" ]; then
-        #   echo '🧩 New migrations detected — running migrate'
-        #   php artisan migrate --force &&
-        #   echo \$CURRENT_HASH > .deploy/migration.hash
-        # else
-        #   echo '✅ No migration changes — skipping migrate'
-        # fi
-        CURRENT_HASH=$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print $1 }')
-        PREV_HASH=$(cat .deploy/migration.hash || echo '')
-
-        if [ "$CURRENT_HASH" != "$PREV_HASH" ]; then
-          echo '🧩 New migrations detected — running migrate'
-          if php artisan migrate --force; then
-              echo $CURRENT_HASH > .deploy/migration.hash
-              echo "✅ Migrations completed"
-          else
-              echo "❌ Migrations failed!"
-              exit 1
-          fi
-        else
-          echo '✅ No migration changes — skipping migrate'
-        fi
-
-
-        npm ci
-        npm run build
-      "
-      SSH_EXIT_CODE=$?
-
-      if [ $SSH_EXIT_CODE -eq 0 ] && ([ $RSYNC_EXIT_CODE -eq 0 ] || [ $RSYNC_EXIT_CODE -eq 23 ]); then
+      
+      echo "Rsync exit code: $RSYNC_EXIT_CODE"
+      
+      # Коды выхода rsync: 0 - успех, 23 - частичная передача (файлы не изменились)
+      if [ $RSYNC_EXIT_CODE -eq 0 ] || [ $RSYNC_EXIT_CODE -eq 23 ]; then
           DEPLOY_STATUS="success"
+          echo "✅ Rsync completed successfully"
       else
           DEPLOY_STATUS="fail"
-          DEPLOY_ERROR="Ошибка при деплое (RSYNC=$RSYNC_EXIT_CODE, SSH=$SSH_EXIT_CODE)"
+          DEPLOY_ERROR="Ошибка rsync (код: $RSYNC_EXIT_CODE)"
+          echo "❌ Rsync failed"
       fi
 
-      if [ "$DEPLOY_STATUS" = "success" ]; then
-        STATUS_TEXT="✅ 🎉 *Деплой успешно завершён!*
-        *Сервер:* $TEST_HOST
-        *Ветка:* $CI_COMMIT_REF_NAME
-        *Commit:* \`$CI_COMMIT_SHORT_SHA\`"
+      echo "🔄 Syncing composer.lock and migration hash..."
+      ssh -i ~/.ssh/id_rsa -o BatchMode=yes $TEST_USER@$TEST_HOST "mkdir -p $TEST_PATH/.deploy" || true
+      
+      if [ -f "composer.lock" ]; then
+        rsync -az -e "ssh -i ~/.ssh/id_rsa" composer.lock $TEST_USER@$TEST_HOST:$TEST_PATH/composer.lock
+      fi
+
+      MIGRATION_HASH=$(find database/migrations -type f -exec sha1sum {} \; 2>/dev/null | sha1sum | awk '{ print $1 }')
+      echo "$MIGRATION_HASH" > migration.hash
+      rsync -az -e "ssh -i ~/.ssh/id_rsa" migration.hash $TEST_USER@$TEST_HOST:$TEST_PATH/.deploy/migration.hash
+
+      echo "🔧 Setting up Laravel on test server..."
+      ssh -i ~/.ssh/id_rsa -o BatchMode=yes $TEST_USER@$TEST_HOST "
+        set -e
+        cd $TEST_PATH
+        
+        echo '=== Installing dependencies ==='
+        # Проверка и установка composer пакетов
+        if [ ! -d vendor ] || [ ! -f vendor/autoload.php ]; then
+          echo '📦 Installing composer packages...'
+          composer install --no-ansi --no-interaction --no-progress --prefer-dist --optimize-autoloader
+        elif [ -f composer.lock ] && [ -f vendor/.composer.lock ] && ! cmp -s composer.lock vendor/.composer.lock; then
+          echo '🔁 composer.lock changed — re-installing dependencies'
+          composer install --no-ansi --no-interaction --no-progress --prefer-dist --optimize-autoloader
+        else
+          echo '✅ No changes in composer.lock — skipping install'
+        fi
+        
+        # Копируем composer.lock в vendor для сравнения в будущем
+        cp composer.lock vendor/.composer.lock 2>/dev/null || true
+
+        echo '=== Laravel optimizations ==='
+        php artisan optimize:clear
+        php artisan optimize
+        
+        echo '=== Database migrations ==='
+        if [ -f .deploy/migration.hash ]; then
+          CURRENT_HASH=\$(find database/migrations -type f -exec sha1sum {} \; 2>/dev/null | sha1sum | awk '{ print \$1 }')
+          PREV_HASH=\$(cat .deploy/migration.hash)
+          
+          if [ \"\$CURRENT_HASH\" != \"\$PREV_HASH\" ]; then
+            echo '🧩 New migrations detected — running migrate'
+            php artisan migrate --force
+            echo \$CURRENT_HASH > .deploy/migration.hash
+            echo '✅ Migrations completed'
+          else
+            echo '✅ No migration changes — skipping migrate'
+          fi
+        else
+          echo '⚠️ No migration hash found, skipping migration check'
+        fi
+
+        echo '=== Frontend build ==='
+        if [ -f package.json ]; then
+          npm ci --silent
+          npm run build --silent
+          echo '✅ Frontend built successfully'
+        else
+          echo '⚠️ No package.json found, skipping frontend build'
+        fi
+
+        echo '=== Setting permissions ==='
+        chmod -R 755 storage bootstrap/cache
+        chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true
+        
+        echo '=== Deployment completed ==='
+      "
+      SSH_EXIT_CODE=$?
+      
+      if [ $SSH_EXIT_CODE -eq 0 ]; then
+          echo "✅ SSH commands executed successfully"
       else
-        STATUS_TEXT="❌ 🔥 *Деплой завершился с ошибкой!*
+          DEPLOY_STATUS="fail"
+          DEPLOY_ERROR="Ошибка выполнения команд на сервере (SSH код: $SSH_EXIT_CODE)"
+          echo "❌ SSH commands failed"
+      fi
+
+      # Отправляем финальное уведомление
+      if [ "$DEPLOY_STATUS" = "success" ]; then
+        STATUS_TEXT="✅ 🎉 *Деплой на тестовый сервер успешно завершён!*
         *Сервер:* $TEST_HOST
         *Ветка:* $CI_COMMIT_REF_NAME
-        *Commit:* \`$CI_COMMIT_SHORT_SHA\`"
+        *Commit:* \`$CI_COMMIT_SHORT_SHA\`
+        *Время:* $(date '+%Y-%m-%d %H:%M:%S')"
+      else
+        STATUS_TEXT="❌ 🔥 *Деплой на тестовый сервер завершился с ошибкой!*
+        *Сервер:* $TEST_HOST
+        *Ветка:* $CI_COMMIT_REF_NAME
+        *Commit:* \`$CI_COMMIT_SHORT_SHA\`
+        *Ошибка:* $DEPLOY_ERROR
+        *Время:* $(date '+%Y-%m-%d %H:%M:%S')"
       fi
 
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
         -d "chat_id=$TELEGRAM_CHAT_ID" \
         -d "text=$STATUS_TEXT" \
         -d "parse_mode=Markdown"
-  
+
+      # Завершаем с ошибкой если деплой не удался
+      if [ "$DEPLOY_STATUS" = "fail" ]; then
+        exit 1
+      fi
 
 # ---------------------------
 # 3. DEPLOY TO PROD (Только Мерж)
@@ -154,31 +217,44 @@ deploy_to_prod:
     - prod_server
   only:
     - prod
-  when: manual    # защищаем от автозапуска
+  when: manual
   before_script:
+    # Инициализация SSH для продакшн сервера
+    - |
+      echo "=== SSH INIT for PRODUCTION ==="
+      mkdir -p ~/.ssh
+      chmod 700 ~/.ssh
+      echo "$PROD_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa_prod
+      chmod 600 ~/.ssh/id_rsa_prod
+      
+      cat > ~/.ssh/config << EOF
+Host prod-server
+    HostName $PROD_HOST
+    User $PROD_USER
+    IdentityFile ~/.ssh/id_rsa_prod
+    StrictHostKeyChecking no
+EOF
+      
+      chmod 600 ~/.ssh/config
+      ssh-keyscan -H "$PROD_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+      
+      echo "Testing SSH connection to production server..."
+      ssh -i ~/.ssh/id_rsa_prod $PROD_USER@$PROD_HOST "echo 'SSH connection to production successful'"
+    
     - |
       echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
         -d "chat_id=$TELEGRAM_CHAT_ID" \
-        -d "text=🚀 *Деплой проекта IDoc начался!*
+        -d "text=🚀 *Деплой проекта IDoc в PRODUCTION начался!*
         *Запустил:* $GITLAB_USER_EMAIL
         *Сервер:* $PROD_HOST
         *Ветка:* $CI_COMMIT_REF_NAME
         *Commit:* \`$CI_COMMIT_SHORT_SHA\`" \
         -d "parse_mode=Markdown"
-      
-      echo "=== SSH INIT ==="
-      mkdir -p ~/.ssh
-      chmod 700 ~/.ssh
-      echo "$PROD_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
-      chmod 600 ~/.ssh/id_rsa
-      eval $(ssh-agent -s)
-      ssh-add ~/.ssh/id_rsa
-      ssh-keyscan -H "$PROD_HOST" >> ~/.ssh/known_hosts || true
-      ssh -i ~/.ssh/id_rsa "$PROD_USER@$PROD_HOST" "echo connected"
+  
   script:
     - |
-      echo "📦 Syncing project files to server..."
+      echo "📦 Syncing project files to production server..."
       set +e
       
       rsync -az --delete-after \
@@ -187,77 +263,114 @@ deploy_to_prod:
         --exclude='builds/' \
         --exclude='vendor/' \
         --exclude='composer.lock' \
-        -e "ssh -i ~/.ssh/id_rsa" . $PROD_USER@$PROD_HOST:$PROD_PATH
+        --exclude='node_modules/' \
+        --exclude='.git/' \
+        --exclude='.gitlab-ci.yml' \
+        -e "ssh -i ~/.ssh/id_rsa_prod -o BatchMode=yes -o ConnectTimeout=5" \
+        ./ \
+        $PROD_USER@$PROD_HOST:$PROD_PATH
 
       RSYNC_EXIT_CODE=$?
-
       set -e
 
+      echo "Rsync exit code: $RSYNC_EXIT_CODE"
+
       if [ $RSYNC_EXIT_CODE -eq 0 ] || [ $RSYNC_EXIT_CODE -eq 23 ]; then
-          # 23 — частичная передача (например, файлы не изменились) — тоже считаем успехом
           DEPLOY_STATUS="success"
+          echo "✅ Rsync completed successfully"
       else
           DEPLOY_STATUS="fail"
           DEPLOY_ERROR="Ошибка при синхронизации файлов (rsync code: $RSYNC_EXIT_CODE)"
+          echo "❌ Rsync failed"
       fi
 
-      echo "DEPLOY_STATUS: $DEPLOY_STATUS"
-
       echo "🔄 Syncing composer.lock and migration hash..."
-      ssh -i ~/.ssh/id_rsa $PROD_USER@$PROD_HOST "mkdir -p $PROD_PATH/.deploy"
-      rsync -az -e "ssh -i ~/.ssh/id_rsa" composer.lock $PROD_USER@$PROD_HOST:$PROD_PATH/composer.lock
+      ssh -i ~/.ssh/id_rsa_prod -o BatchMode=yes $PROD_USER@$PROD_HOST "mkdir -p $PROD_PATH/.deploy" || true
+      
+      if [ -f "composer.lock" ]; then
+        rsync -az -e "ssh -i ~/.ssh/id_rsa_prod" composer.lock $PROD_USER@$PROD_HOST:$PROD_PATH/composer.lock
+      fi
 
-      MIGRATION_HASH=$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print $1 }')
+      MIGRATION_HASH=$(find database/migrations -type f -exec sha1sum {} \; 2>/dev/null | sha1sum | awk '{ print $1 }')
       echo "$MIGRATION_HASH" > migration.hash
-      rsync -az -e "ssh -i ~/.ssh/id_rsa" migration.hash $PROD_USER@$PROD_HOST:$PROD_PATH/.deploy/migration.hash
+      rsync -az -e "ssh -i ~/.ssh/id_rsa_prod" migration.hash $PROD_USER@$PROD_HOST:$PROD_PATH/.deploy/migration.hash
 
-      echo "🔧 Setting up Laravel..."
-      ssh -i ~/.ssh/id_rsa $PROD_USER@$PROD_HOST "
-        cd $PROD_PATH &&
-        # Проверка vendor
-        if [ ! -d vendor ]; then
-          echo '📦 vendor/ not found, installing packages...'
-          composer install --no-ansi --no-interaction --no-progress --prefer-dist
-        elif ! cmp -s composer.lock vendor/.composer.lock; then
-          echo '🔁 composer.lock changed — re-installing dependencies'
-          composer install --no-ansi --no-interaction --no-progress --prefer-dist
-        else
-          echo '✅ No changes in composer.lock — skipping install'
-        fi &&
-        cp composer.lock vendor/.composer.lock &&
-
-        # Laravel настройки
-        php artisan optimize &&
-        php artisan key:generate || true &&
-
-        # Проверка миграций
-        CURRENT_HASH=\$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print \$1 }')
-        PREV_HASH=\$(cat .deploy/migration.hash || echo '')
-
-        if [ \"\$CURRENT_HASH\" != \"\$PREV_HASH\" ]; then
-          echo '🧩 New migrations detected — running migrate'
-          php artisan migrate --force &&
-          echo \$CURRENT_HASH > .deploy/migration.hash
-        else
-          echo '✅ No migration changes — skipping migrate'
+      echo "🔧 Setting up Laravel on production server..."
+      ssh -i ~/.ssh/id_rsa_prod -o BatchMode=yes $PROD_USER@$PROD_HOST "
+        set -e
+        cd $PROD_PATH
+        
+        echo '=== Installing production dependencies ==='
+        # В продакшн устанавливаем без dev зависимостей
+        composer install --no-ansi --no-interaction --no-progress --prefer-dist --optimize-autoloader --no-dev
+        
+        echo '=== Laravel production optimizations ==='
+        php artisan optimize:clear
+        php artisan optimize
+        php artisan config:cache
+        php artisan route:cache
+        php artisan view:cache
+        
+        echo '=== Database migrations ==='
+        if [ -f .deploy/migration.hash ]; then
+          CURRENT_HASH=\$(find database/migrations -type f -exec sha1sum {} \; 2>/dev/null | sha1sum | awk '{ print \$1 }')
+          PREV_HASH=\$(cat .deploy/migration.hash)
+          
+          if [ \"\$CURRENT_HASH\" != \"\$PREV_HASH\" ]; then
+            echo '🧩 New migrations detected — running migrate'
+            php artisan migrate --force
+            echo \$CURRENT_HASH > .deploy/migration.hash
+            echo '✅ Production migrations completed'
+          else
+            echo '✅ No migration changes — skipping migrate'
+          fi
         fi
 
-        npm ci
-        npm run build
+        echo '=== Frontend production build ==='
+        if [ -f package.json ]; then
+          npm ci --silent --production
+          npm run build --silent
+          echo '✅ Production frontend built'
+        fi
+
+        echo '=== Setting production permissions ==='
+        chmod -R 755 storage bootstrap/cache
+        chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true
+        
+        echo '=== Restarting services ==='
+        # Перезапуск PHP-FPM если нужно
+        sudo systemctl reload php8.1-fpm 2>/dev/null || sudo systemctl reload php8.0-fpm 2>/dev/null || echo '⚠️ PHP-FPM reload skipped'
+        
+        echo '=== Production deployment completed ==='
       "
+      SSH_EXIT_CODE=$?
+      
+      if [ $SSH_EXIT_CODE -ne 0 ]; then
+        DEPLOY_STATUS="fail"
+        DEPLOY_ERROR="Ошибка выполнения команд на продакшн сервере"
+      fi
+
+      # Финальное уведомление
       if [ "$DEPLOY_STATUS" = "success" ]; then
-        STATUS_TEXT="✅ 🎉 *Деплой успешно завершён!*
+        STATUS_TEXT="✅ 🎉 *Деплой в PRODUCTION успешно завершён!*
         *Сервер:* $PROD_HOST
         *Ветка:* $CI_COMMIT_REF_NAME
-        *Commit:* \`$CI_COMMIT_SHORT_SHA\`"
+        *Commit:* \`$CI_COMMIT_SHORT_SHA\`
+        *Время:* $(date '+%Y-%m-%d %H:%M:%S')"
       else
-        STATUS_TEXT="❌ 🔥 *Деплой завершился с ошибкой!*
+        STATUS_TEXT="❌ 🔥 *Деплой в PRODUCTION завершился с ошибкой!*
         *Сервер:* $PROD_HOST
         *Ветка:* $CI_COMMIT_REF_NAME
-        *Commit:* \`$CI_COMMIT_SHORT_SHA\`"
+        *Commit:* \`$CI_COMMIT_SHORT_SHA\`
+        *Ошибка:* $DEPLOY_ERROR
+        *Время:* $(date '+%Y-%m-%d %H:%M:%S')"
       fi
 
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
         -d "chat_id=$TELEGRAM_CHAT_ID" \
         -d "text=$STATUS_TEXT" \
         -d "parse_mode=Markdown"
+
+      if [ "$DEPLOY_STATUS" = "fail" ]; then
+        exit 1
+      fi
