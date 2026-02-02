@@ -20,6 +20,7 @@ return new class extends Migration
             $table->bigInteger('file_size');
             $table->string('file_hash');
             $table->string('mime_type');
+            $table->softDeletes();
             $table->timestamps();
         });
     }

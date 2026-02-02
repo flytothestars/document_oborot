@@ -26,6 +26,7 @@ return new class extends Migration
             $table->json('user_agent_restrictions')->nullable(); // Ограничения по User-Agent
             $table->json('metadata')->nullable();
             $table->timestamps();
+            $table->softDeletes();
             $table->index(['organization_id', 'is_active']);
         });
     }

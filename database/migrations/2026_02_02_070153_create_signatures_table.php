@@ -25,6 +25,7 @@ return new class extends Migration
             $table->string('user_agent')->nullable();
             $table->json('geo_data')->nullable();
             $table->timestamp('signed_at')->nullable();
+            $table->softDeletes();
             $table->timestamps();
         });
     }

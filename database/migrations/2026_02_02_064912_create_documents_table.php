@@ -17,6 +17,7 @@ return new class extends Migration
             $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
             $table->text('content')->nullable();
             $table->string('status')->default('pending');
+            $table->softDeletes();
             $table->timestamps();
         });
     }

@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('user_agent')->nullable();
             $table->timestamp('signed_at')->nullable();
             $table->timestamps();
-
+            $table->softDeletes();
             $table->index(['document_id', 'status']);
         });
     }

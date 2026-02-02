@@ -53,7 +53,7 @@ class PlatformProvider extends OrchidServiceProvider
             Menu::make('Настройки')
                 ->icon('bs.gear')
                 ->list([
-                    Menu::make('Организация')->icon('bs.buildings'),
+                    Menu::make('Организация')->icon('bs.buildings')->route('platform.organization'),
                     Menu::make('Основные')->icon('bs.gear')->route('platform.settings'),
                 ]),
 
