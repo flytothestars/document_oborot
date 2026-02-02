@@ -62,7 +62,7 @@ deploy_to_test:
         --exclude='builds/' \
         --exclude='vendor/' \
         --exclude='composer.lock' \
-        -e "ssh -i /root/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
+        -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
       
       RSYNC_EXIT_CODE=$?
 
@@ -71,15 +71,14 @@ deploy_to_test:
       echo "DEPLOY_STATUS: $DEPLOY_STATUS"
 
       echo "🔄 Syncing composer.lock and migration hash..."
-      ssh -i /root/.ssh/id_rsa $TEST_USER@$TEST_HOST "mkdir -p $TEST_PATH/.deploy"
-      rsync -az -e "ssh -i /root/.ssh/id_rsa" composer.lock $TEST_USER@$TEST_HOST:$TEST_PATH/composer.lock
+      ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "mkdir -p $TEST_PATH/.deploy"
+      rsync -az -e "ssh -i ~/.ssh/id_rsa" composer.lock $TEST_USER@$TEST_HOST:$TEST_PATH/composer.lock
 
       MIGRATION_HASH=$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print $1 }')
       echo "$MIGRATION_HASH" > migration.hash
-      rsync -az -e "ssh -i /root/.ssh/id_rsa" migration.hash $TEST_USER@$TEST_HOST:$TEST_PATH/.deploy/migration.hash
-
+      rsync -az -e "ssh -i ~/.ssh/id_rsa" migration.hash $TEST_USER@$TEST_HOST:$TEST_PATH/.deploy/migration.hash
       echo "🔧 Setting up Laravel..."
-      ssh -i /root/.ssh/id_rsa $TEST_USER@$TEST_HOST "set -e
+      ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "set -e
         cd $TEST_PATH &&
         # Проверка vendor
         if [ ! -d vendor ]; then
