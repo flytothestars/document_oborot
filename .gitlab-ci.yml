@@ -31,7 +31,6 @@ deploy_to_test:
   only:
     - test
   before_script:
-    - echo "$SSH_PRIVATE_KEY"
     - |
       echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
@@ -42,6 +41,16 @@ deploy_to_test:
         *Ветка:* $CI_COMMIT_REF_NAME
         *Commit:* \`$CI_COMMIT_SHORT_SHA\`" \
         -d "parse_mode=Markdown"
+
+      echo "=== SSH INIT ==="
+      mkdir -p ~/.ssh
+      chmod 700 ~/.ssh
+      echo "$TEST_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+      chmod 600 ~/.ssh/id_rsa
+      eval $(ssh-agent -s)
+      ssh-add ~/.ssh/id_rsa
+      ssh-keyscan -H "$PROD_HOST" >> ~/.ssh/known_hosts || true
+      ssh -i ~/.ssh/id_rsa "$PROD_USER@$PROD_HOST" "echo connected"
   script:
     - |
       echo "📦 Syncing project files to server..."
