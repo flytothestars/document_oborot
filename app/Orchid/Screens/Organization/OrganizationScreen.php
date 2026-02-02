@@ -68,7 +68,6 @@ class OrganizationScreen extends Screen
 
     public function createOrUpdate(OrganizationRequest $request )
     {
-        // dd($request->all());
         $validated = $request->validated();
         $organizationId = $request->input('organization.id');
         Organizations::updateOrCreate([

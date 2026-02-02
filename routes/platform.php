@@ -25,6 +25,7 @@ use App\Orchid\Screens\Setting\SettingScreen;
 use App\Orchid\Screens\Journal\JournalScreen;
 use App\Orchid\Screens\Dashboard\DashboardScreen;
 use App\Orchid\Screens\Organization\OrganizationScreen;
+use App\Orchid\Screens\TokenScreen;
 /*
 |--------------------------------------------------------------------------
 | Dashboard Routes
@@ -41,6 +42,13 @@ Route::screen('settings', SettingScreen::class)->name('platform.settings');
 Route::screen('journals', JournalScreen::class)->name('platform.journals');
 Route::screen('dashboard', DashboardScreen::class)->name('platform.dashboard');
 Route::screen('organization', OrganizationScreen::class)->name('platform.organization');
+
+Route::screen('org_token', TokenScreen::class)
+    ->name('platform.organization.tokens')
+    ->breadcrumbs(fn(Trail $trail) => $trail
+        ->parent('platform.index')
+        ->push(__('Организация'), route('platform.organization'))
+        ->push(__('Токены'), route('platform.organization.tokens')));
 
 // Main
 Route::screen('/main', PlatformScreen::class)

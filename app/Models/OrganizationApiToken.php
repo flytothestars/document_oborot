@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Orchid\Screen\AsSource;
+use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Str;
 
 class OrganizationApiToken extends Model
-{
+{    
+    use AsSource;
+
     protected $fillable = [
         'organization_id',
         'name',
@@ -34,7 +37,8 @@ class OrganizationApiToken extends Model
     ];
 
     protected $hidden = [
-        'token'
+        'token',
+        'hash'
     ];
 
     /**
@@ -60,7 +64,7 @@ class OrganizationApiToken extends Model
     {
         $tokenHash = hash('sha256', $token);
         
-        return self::where('token', $tokenHash)
+        return self::where('hash', $tokenHash)
             ->where('is_active', true)
             ->where(function($query) {
                 $query->whereNull('expires_at')

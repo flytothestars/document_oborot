@@ -15,7 +15,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('organization_id')->constrained()->onDelete('cascade');
             $table->string('name'); // Название токена (например, "Продакшен", "Тестирование")
-            $table->string('token')->unique(); // Хэш токена
+            $table->string('hash')->unique(); // Хэш токена
+            $table->string('token')->unique(); // Tокена
             $table->string('token_prefix', 6)->index(); // Первые 6 символов для идентификации
             $table->timestamp('last_used_at')->nullable();
             $table->timestamp('expires_at')->nullable();

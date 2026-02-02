@@ -38,6 +38,9 @@ class ListTable extends Table
             TD::make('name', 'Наименование'),
             TD::make('action', 'Действие')->render(function ($organization) {
                 return Group::make([
+                    Link::make('Токен')->href(route('platform.organization.tokens', [
+                        'organization' => $organization->id,
+                    ])),
                     ModalToggle::make('')
                         ->icon('bs.pencil')
                         ->modal('editOrganization')
