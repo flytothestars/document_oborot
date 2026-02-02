@@ -41,10 +41,6 @@ return [
             'provider' => 'users',
         ],
 
-        'moodle' => [
-            'driver' => 'session',
-            'provider' => 'moodle',
-        ],
     ],
 
     /*
