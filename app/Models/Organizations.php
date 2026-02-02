@@ -11,7 +11,7 @@ class Organizations extends Model
 {
     use AsSource, SoftDeletes;
 
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'representative_fio', 'phone', 'email'];
 
     public function documents(): HasMany
     {
