@@ -13,10 +13,10 @@ return new class extends Migration
     {
         Schema::create('documents', function (Blueprint $table) {
             $table->id();
-            $table->string('type');        
-            $table->unsignedBigInteger('user_id'); 
-            $table->string('url')->nullable();     
-            $table->uuid('uuid')->unique();    
+            $table->string('title');
+            $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
+            $table->text('content')->nullable();
+            $table->string('status')->default('pending');
             $table->timestamps();
         });
     }

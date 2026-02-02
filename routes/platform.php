@@ -20,6 +20,10 @@ use App\Orchid\Screens\User\UserProfileScreen;
 use Illuminate\Support\Facades\Route;
 use Tabuna\Breadcrumbs\Trail;
 
+use App\Orchid\Screens\Document\DocumentScreen;
+use App\Orchid\Screens\Setting\SettingScreen;
+use App\Orchid\Screens\Journal\JournalScreen;
+use App\Orchid\Screens\Dashboard\DashboardScreen;
 /*
 |--------------------------------------------------------------------------
 | Dashboard Routes
@@ -31,6 +35,10 @@ use Tabuna\Breadcrumbs\Trail;
 |
 */
 
+Route::screen('documents', DocumentScreen::class)->name('platform.documents');
+Route::screen('settings', SettingScreen::class)->name('platform.settings');
+Route::screen('journals', JournalScreen::class)->name('platform.journals');
+Route::screen('dashboard', DashboardScreen::class)->name('platform.dashboard');
 // Main
 Route::screen('/main', PlatformScreen::class)
     ->name('platform.main');

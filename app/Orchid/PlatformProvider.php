@@ -35,19 +35,27 @@ class PlatformProvider extends OrchidServiceProvider
     {
         return [
             Menu::make('Dashboard')
-                ->icon('bs.book')
+                ->icon('bs.speedometer2')
                 ->title('Навигация')
-                ->route(config('platform.index')),
+                ->route('platform.dashboard'),
             Menu::make('Документы')
-                ->icon('bs.collection')
-                ->route('platform.example'),
+                ->icon('bs.file-earmark-text')
+                ->route('platform.documents'),
             Menu::make('Журналы и отчёты')
-                ->icon('bs.collection')
-                ->route('platform.example'),
+                ->icon('bs.journal')
+                ->list([
+                    Menu::make('Журналы')->icon('bs.journal')->route('platform.journals'),
+                    Menu::make('Смс лог')->icon('bs.chat-dots'),
+                    Menu::make('Документ лог')->icon('bs.file-earmark-text'),
+                    Menu::make('Api лог')->icon('bs.cloud-upload'),
+                    Menu::make('Сбой и ошибки')->icon('bs.exclamation-triangle'),
+                ]),
             Menu::make('Настройки')
-                ->icon('bs.collection')
-                ->route('platform.example'),
-
+                ->icon('bs.gear')
+                ->list([
+                    Menu::make('Организация')->icon('bs.buildings'),
+                    Menu::make('Основные')->icon('bs.gear')->route('platform.settings'),
+                ]),
 
             Menu::make('Get Started')
                 ->icon('bs.book')
