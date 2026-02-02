@@ -26,7 +26,7 @@ class DocumentController extends Controller
         try {
             $validated = $request->validated();
             $user = $request->user; // Добавлено middleware
-
+            
             // Создаем DTO из запроса
             $inputDTO = UploadDocumentInputDTO::fromRequest(
                 $validated,
