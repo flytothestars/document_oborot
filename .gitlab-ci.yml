@@ -31,24 +31,6 @@ deploy_to_test:
   only:
     - test
   before_script:
-    # Устанавливаем SSH клиент (если нужно)
-    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
-    - 'which rsync || ( apt-get update -y && apt-get install rsync -y )'
-    
-    # Настраиваем SSH
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    
-    # Записываем приватный ключ
-    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
-    - chmod 600 ~/.ssh/id_rsa
-    
-    # Добавляем хост в known_hosts
-    - ssh-keyscan -H $TEST_HOST >> ~/.ssh/known_hosts
-    - chmod 644 ~/.ssh/known_hosts
-    
-    # Тестируем подключение (опционально)
-    - ssh -i ~/.ssh/id_rsa -o BatchMode=yes $TEST_USER@$TEST_HOST "echo SSH connection successful"
     - |
       echo "📢 Sending Telegram notification..."
       curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
@@ -70,7 +52,7 @@ deploy_to_test:
         --exclude='builds/' \
         --exclude='vendor/' \
         --exclude='composer.lock' \
-        -e "ssh -i ~/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
+        -e "ssh -i /root/.ssh/id_rsa" . $TEST_USER@$TEST_HOST:$TEST_PATH
       
       RSYNC_EXIT_CODE=$?
 
@@ -79,15 +61,15 @@ deploy_to_test:
       echo "DEPLOY_STATUS: $DEPLOY_STATUS"
 
       echo "🔄 Syncing composer.lock and migration hash..."
-      ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "mkdir -p $TEST_PATH/.deploy"
-      rsync -az -e "ssh -i ~/.ssh/id_rsa" composer.lock $TEST_USER@$TEST_HOST:$TEST_PATH/composer.lock
+      ssh -i /root/.ssh/id_rsa $TEST_USER@$TEST_HOST "mkdir -p $TEST_PATH/.deploy"
+      rsync -az -e "ssh -i /root/.ssh/id_rsa" composer.lock $TEST_USER@$TEST_HOST:$TEST_PATH/composer.lock
 
       MIGRATION_HASH=$(find database/migrations -type f -exec sha1sum {} \; | sha1sum | awk '{ print $1 }')
       echo "$MIGRATION_HASH" > migration.hash
-      rsync -az -e "ssh -i ~/.ssh/id_rsa" migration.hash $TEST_USER@$TEST_HOST:$TEST_PATH/.deploy/migration.hash
+      rsync -az -e "ssh -i /root/.ssh/id_rsa" migration.hash $TEST_USER@$TEST_HOST:$TEST_PATH/.deploy/migration.hash
 
       echo "🔧 Setting up Laravel..."
-      ssh -i ~/.ssh/id_rsa $TEST_USER@$TEST_HOST "set -e
+      ssh -i /root/.ssh/id_rsa $TEST_USER@$TEST_HOST "set -e
         cd $TEST_PATH &&
         # Проверка vendor
         if [ ! -d vendor ]; then
