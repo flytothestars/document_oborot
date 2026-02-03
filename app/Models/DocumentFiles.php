@@ -7,7 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DocumentFiles extends Model
 {
-    protected $fillable = ['document_id','filename','path'];
+    protected $fillable = [
+        'document_id',
+        'title',
+        'file_path',
+        'file_name',
+        'file_size',
+        'file_hash',
+        'mime_type'
+    ];
 
     public function document(): BelongsTo
     {

@@ -14,6 +14,8 @@ return new class extends Migration
         Schema::create('signatures', function (Blueprint $table) {
             $table->id();
             $table->foreignId('document_signer_id')->constrained()->cascadeOnDelete();
+            $table->string('hash_signed_data')->nullable();
+            $table->string('signature_format')->nullable();
             $table->text('signature_data')->nullable();
             $table->json('certificate_data')->nullable();
             $table->string('certificate_thumbprint')->nullable();

@@ -18,6 +18,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'organization_id',
+        'is_boss',
     ];
 
     /**

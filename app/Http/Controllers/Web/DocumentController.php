@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\Document;
+use App\Models\Documents;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Http\Response;
@@ -15,7 +15,7 @@ class DocumentController extends Controller
      */
     public function show(int $id): View|Response
     {
-        $document = Document::find($id);
+        $document = Documents::find($id);
 
         if (!$document) {
             abort(404, 'Документ не найден');

@@ -9,7 +9,15 @@ use Illuminate\Support\Str;
 
 class Documents extends Model
 {
-    protected $fillable = ['title','organization_id'];
+    protected $fillable = [
+        'title',
+        'organization_id',
+        'status_id',
+        'initiator',
+        'expires_at',
+        'description',
+        'meta'
+    ];
 
     protected static function booted()
     {
@@ -31,6 +39,11 @@ class Documents extends Model
     public function signers(): HasMany
     {
         return $this->hasMany(DocumentSigners::class);
+    }
+
+    public function status()
+    {
+        return $this->belongsTo(DocumentStatus::class);
     }
 
 }

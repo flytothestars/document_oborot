@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('document_files', function (Blueprint $table) {
             $table->id();
             $table->foreignId('document_id')->constrained()->cascadeOnDelete();
+            $table->string('disk')->nullable();
             $table->string('title');
             $table->string('file_path');
             $table->string('file_name');

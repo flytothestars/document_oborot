@@ -7,10 +7,10 @@ use App\DTO\UploadDocumentInputDTO;
 use App\DTO\UploadDocumentOutputDTO;
 use App\Helpers\ApiResponseHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\UploadDocumentRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 
 class DocumentController extends Controller
 {
@@ -21,56 +21,46 @@ class DocumentController extends Controller
     /**
      * Загрузка документа
      */
-    public function upload(UploadDocumentRequest $request): JsonResponse
+    public function upload(Request $request): JsonResponse
     {
-        try {
-            $validated = $request->validated();
-            $user = $request->user; // Добавлено middleware
             
-            // Создаем DTO из запроса
+        // try {
+            $validator = Validator::make($request->all(), [
+                'initiator_fio' => 'required|string|max:255',
+                'title' => 'required|string|max:255',
+                'singers' => 'required|array',
+                'singers.*.fio' => 'required|string|max:255',
+                'singers.*.iin' => 'required|string|size:12|regex:/^[0-9]+$/',
+                'singers.*.phone' => 'required|string|max:20',
+                'file' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
+            ]);            
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'errors' => $validator->errors()
+                ], 422);
+            }            
+            $validated = $validator->validated();
             $inputDTO = UploadDocumentInputDTO::fromRequest(
                 $validated,
                 $request->file('file'),
-                $user->id
+                $request->organization->id
             );
 
-            // Выполняем действие загрузки
+            // // Выполняем действие загрузки
             $outputDTO = $this->uploadDocumentAction->execute($inputDTO);
 
-            return ApiResponseHelper::success('Документ успешно загружен', $outputDTO->toArray(), 201);
+            return ApiResponseHelper::success('Документ успешно загружен', 'asd', 201);
 
-        } catch (\Exception $e) {
-            Log::error('API upload document error', [
-                'error' => $e->getMessage(),
-                'user_id' => $request->user->id ?? null,
-                'trace' => $e->getTraceAsString()
-            ]);
+        // } catch (\Exception $e) {
+        //     Log::error('API upload document error', [
+        //         'error' => $e->getMessage(),
+        //         'user_id' => $request->user->id ?? null,
+        //         'trace' => $e->getTraceAsString()
+        //     ]);
 
-            return ApiResponseHelper::serverError('Ошибка при загрузке документа: ' . $e->getMessage());
-        }
+        //     return ApiResponseHelper::serverError('Ошибка при загрузке документа: ' . $e->getMessage());
+        // }
     }
 
-    /**
-     * Получение документа по ID
-     */
-    public function show(int $id, Request $request): JsonResponse
-    {
-        try {
-            $user = $request->user;
-
-            // Здесь можно добавить проверку прав доступа к документу
-            // Пока оставим простую версию
-
-            return ApiResponseHelper::success('Функция получения документа по ID', ['id' => $id]);
-
-        } catch (\Exception $e) {
-            Log::error('API show document error', [
-                'error' => $e->getMessage(),
-                'document_id' => $id,
-                'user_id' => $request->user->id ?? null
-            ]);
-
-            return ApiResponseHelper::serverError('Ошибка при получении документа');
-        }
-    }
 }

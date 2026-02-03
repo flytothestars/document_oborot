@@ -8,7 +8,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DocumentSigners extends Model
 {
-    protected $fillable = ['document_id','status','signed_at'];
+    protected $fillable = [
+        'document_id',
+        'order',
+        'fio',
+        'email',
+        'phone',
+        'iin',
+        'status',
+        'ip_address',
+        'user_agent',
+        'signed_at'
+    ];
 
     public function document(): BelongsTo
     {

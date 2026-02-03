@@ -36,6 +36,12 @@ class ListTable extends Table
         return [
             TD::make('id', 'ID'),
             TD::make('name', 'Наименование'),
+            TD::make('representative_fio', 'ФИО представителя')
+                ->render(function ($organization) {
+                    $boss = $organization->users->firstWhere('is_boss', true);
+                    return $boss ? $boss->name : '-';                
+                }),  
+            TD::make('phone', 'Телефон'),
             TD::make('action', 'Действие')->render(function ($organization) {
                 return Group::make([
                     Link::make('Токен')->href(route('platform.organization.tokens', [

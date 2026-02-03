@@ -22,4 +22,9 @@ class Organizations extends Model
     {
         return $this->hasMany(OrganizationApiToken::class);
     }
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class, 'organization_id');
+    }
 }

@@ -15,6 +15,7 @@ class OrganizationApiToken extends Model
         'organization_id',
         'name',
         'token',
+        'hash',
         'token_prefix',
         'last_used_at',
         'expires_at',

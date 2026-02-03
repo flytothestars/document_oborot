@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Orchid\Layouts\User;
 
-use Orchid\Platform\Models\Role;
 use Orchid\Screen\Field;
-use Orchid\Screen\Fields\Select;
+use App\Models\Organizations;
 use Orchid\Screen\Layouts\Rows;
+use Orchid\Screen\Fields\Select;
+use Orchid\Platform\Models\Role;
+use Orchid\Screen\Fields\CheckBox;
 
 class UserRoleLayout extends Rows
 {
@@ -22,8 +24,13 @@ class UserRoleLayout extends Rows
             Select::make('user.roles.')
                 ->fromModel(Role::class, 'name')
                 ->multiple()
-                ->title(__('Name role'))
-                ->help('Specify which groups this account should belong to'),
+                ->title('Роль')
+                ->help('Укажите, к каким группам должна принадлежать эта учетная запись'),
+            Select::make('user.organization_id')
+                ->fromModel(Organizations::class, 'name')
+                ->title('Организация'),
+            CheckBox::make('user.is_boss')->sendTrueOrFalse()->title('Представитель организации'),
+
         ];
     }
 }
