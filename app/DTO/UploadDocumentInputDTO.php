@@ -19,8 +19,7 @@ class UploadDocumentInputDTO
         public string $title,
         public UploadedFile $file,
         public int $organizationId,
-        public array $singers,
-        public ?string $description = null,
+        public array $singers
     ) {}
 
     /**
@@ -37,8 +36,7 @@ class UploadDocumentInputDTO
             title: $data['title'],
             file: $file,
             organizationId: $organizationId,
-            singers: $data['singers'],
-            description: $data['description'] ?? null,
+            singers: $data['singers']
         );
     }
 
@@ -52,7 +50,6 @@ class UploadDocumentInputDTO
             'title' => $this->title,
             'file' => $this->file,
             'organization_id' => $this->organizationId,
-            'description' => $this->description,
             'singers' => $this->singers,
         ];
     }

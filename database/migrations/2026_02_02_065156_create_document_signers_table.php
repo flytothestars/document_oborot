@@ -20,13 +20,13 @@ return new class extends Migration
             $table->string('email');
             $table->string('phone')->nullable();
             $table->string('iin')->nullable();
-            $table->string('status')->default('pending');
+            $table->foreignId('status_id')->constrained('signer_statuses');
             $table->string('ip_address')->nullable();
             $table->string('user_agent')->nullable();
             $table->timestamp('signed_at')->nullable();
             $table->timestamps();
             $table->softDeletes();
-            $table->index(['document_id', 'status']);
+            $table->index(['document_id', 'status_id']);
         });
     }
 

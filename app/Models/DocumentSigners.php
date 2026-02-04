@@ -15,7 +15,7 @@ class DocumentSigners extends Model
         'email',
         'phone',
         'iin',
-        'status',
+        'status_id',
         'ip_address',
         'user_agent',
         'signed_at'
@@ -29,5 +29,10 @@ class DocumentSigners extends Model
     public function signatures(): HasMany
     {
         return $this->hasMany(Signatures::class);
+    }
+
+    public function status()
+    {
+        return $this->belongsTo(SignerStatus::class);
     }
 }

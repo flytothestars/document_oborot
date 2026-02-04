@@ -24,7 +24,7 @@ class DocumentController extends Controller
     public function upload(Request $request): JsonResponse
     {
             
-        // try {
+        try {
             $validator = Validator::make($request->all(), [
                 'initiator_fio' => 'required|string|max:255',
                 'title' => 'required|string|max:255',
@@ -35,32 +35,27 @@ class DocumentController extends Controller
                 'file' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
             ]);            
             if ($validator->fails()) {
-                return response()->json([
-                    'success' => false,
-                    'errors' => $validator->errors()
-                ], 422);
+                return ApiResponseHelper::error('Ошибка валидации', $validator->errors(),422);
             }            
             $validated = $validator->validated();
-            $inputDTO = UploadDocumentInputDTO::fromRequest(
+            
+            $outputDTO = $this->uploadDocumentAction->execute(UploadDocumentInputDTO::fromRequest(
                 $validated,
                 $request->file('file'),
                 $request->organization->id
-            );
+            ));
 
-            // // Выполняем действие загрузки
-            $outputDTO = $this->uploadDocumentAction->execute($inputDTO);
+            return ApiResponseHelper::success('Документ успешно загружен', $outputDTO, 201);
 
-            return ApiResponseHelper::success('Документ успешно загружен', 'asd', 201);
+        } catch (\Exception $e) {
+            Log::error('API upload document error', [
+                'error' => $e->getMessage(),
+                'user_id' => $request->user->id ?? null,
+                'trace' => $e->getTraceAsString()
+            ]);
 
-        // } catch (\Exception $e) {
-        //     Log::error('API upload document error', [
-        //         'error' => $e->getMessage(),
-        //         'user_id' => $request->user->id ?? null,
-        //         'trace' => $e->getTraceAsString()
-        //     ]);
-
-        //     return ApiResponseHelper::serverError('Ошибка при загрузке документа: ' . $e->getMessage());
-        // }
+            return ApiResponseHelper::serverError('Ошибка при отправке на подписание документа: ' . $e->getMessage());
+        }
     }
 
 }

@@ -2,7 +2,9 @@
 
 namespace App\Repositories\Database;
 
+use App\Enums\SignerStatusEnum;
 use App\Models\DocumentSigners;
+use Illuminate\Support\Collection;
 use App\Repositories\Interfaces\DocumentSignerInterface;
 
 class DocumentSignerRepository implements DocumentSignerInterface
@@ -11,15 +13,22 @@ class DocumentSignerRepository implements DocumentSignerInterface
         private DocumentSigners $model
     ) {}
 
-    public function create(int $documentId, array $signers): DocumentSigners
+    public function create(array $signers, int $documentId): Collection
     {
-        return $this->model->create([
-            'document_id' => $documentId,
-            'user_id'     => $signers['user_id'] ?? null,
-            'status'      => $signers['status'] ?? 'pending',
-            'sign_method' => $signers['sign_method'] ?? 'api',
-            'meta'        => $signers['meta'] ?? [],
-        ]);
+        $created = collect();
+        foreach ($signers as $index => $signer) {
+            $created->push(
+                $this->model->create([
+                    'document_id' => $documentId,
+                    'fio'         => $signer['fio'],
+                    'iin'         => $signer['iin'] ?? null,
+                    'phone'       => $signer['phone'] ?? null,
+                    'order'       => $index + 1,
+                    'status'      => SignerStatusEnum::PENDING->value,
+                ])
+            );
+        }
+        return $created;
     }
 
     public function findByDocument(int $documentId): ?DocumentSigners
@@ -29,12 +38,12 @@ class DocumentSignerRepository implements DocumentSignerInterface
             ->get();
     }
 
-    public function markAsSigned(int $signerId, array $meta = []): bool
+    public function markAsSigned(int $signerIin, array $meta = []): bool
     {
         return $this->model
-            ->where('id', $signerId)
+            ->where('iin', $signerIin)
             ->update([
-                'status'    => 'signed',
+                'status'    => SignerStatusEnum::SIGNED->value,
                 'signed_at'=> now(),
                 'meta'      => $meta,
             ]) > 0;

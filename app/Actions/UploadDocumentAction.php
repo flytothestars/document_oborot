@@ -25,8 +25,7 @@ class UploadDocumentAction
             DB::beginTransaction();
                 $document = $this->documentRepository->create($dto);
                 $documentFile = $this->documentFilesRepository->store($dto->file, $document->id);
-                $documentSigner = $this->documentSignerRepository->create($document->id, $dto->singers);
-
+                $documentSigner = $this->documentSignerRepository->create($dto->singers, $document->id);
             DB::commit();
 
             Log::info('Document uploaded successfully', [
