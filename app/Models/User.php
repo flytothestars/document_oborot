@@ -68,4 +68,20 @@ class User extends Authenticatable
         'updated_at',
         'created_at',
     ];
+
+    /**
+     * Связь с ролями
+     */
+    public function roles()
+    {
+        return $this->belongsToMany(\Orchid\Platform\Models\Role::class, 'role_users', 'user_id', 'role_id');
+    }
+
+    /**
+     * Связь с организацией
+     */
+    public function organization()
+    {
+        return $this->belongsTo(\App\Models\Organizations::class);
+    }
 }

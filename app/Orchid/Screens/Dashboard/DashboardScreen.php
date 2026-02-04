@@ -66,9 +66,9 @@ class DashboardScreen extends Screen
 
             ],
             'metrics' => [
-                'sales'    => ['value' => number_format(6851), 'diff' => 10.08],
-                'visitors' => ['value' => number_format(24668), 'diff' => -30.76],
-                'orders'   => ['value' => number_format(10000), 'diff' => 0],
+                'all_documents'    => ['value' => number_format(6851)],
+                'size_documents' => ['value' => number_format(17).' ГБ'],
+                'in_process_sign'   => ['value' => number_format(554), 'diff' => 0],
                 'total'    => number_format(65661),
             ],
         ];
@@ -109,18 +109,26 @@ class DashboardScreen extends Screen
     {
         return [
             Layout::metrics([
-                'Sales Today'    => 'metrics.sales',
-                'Visitors Today' => 'metrics.visitors',
-                'Pending Orders' => 'metrics.orders',
-                'Total Earnings' => 'metrics.total',
+                '📄 Всего документов'    => 'metrics.all_documents',
+                '⏳ В процессе подписания' => 'metrics.in_process_sign',
+                '✅ Полностью подписаны' => 'metrics.total',
+                '❌ Отозваны / отклонены' => 'metrics.total',
+                '⏰ Просрочены' => 'metrics.total',
+            ]),
+
+            Layout::metrics([
+                '👤 Всего подписантов'    => 'metrics.all_documents',
+                '⏳ Ожидают подписания' => 'metrics.size_documents',
+                '✅ Уже подписали' => 'metrics.in_process_sign',
+                '❌ Отказались' => 'metrics.total',
             ]),
 
             Layout::columns([
-                ChartLineExample::make('charts', 'Line Chart')
-                    ->description('Visualize data trends with multi-colored line graphs.'),
+                ChartLineExample::make('charts', 'Скорость подписания')
+                    ->description('Среднее время от отправки → полной подписи'),
 
-                ChartBarExample::make('charts', 'Bar Chart')
-                    ->description('Compare data sets with colorful bar graphs.'),
+                ChartBarExample::make('charts', 'Документы')
+                    ->description('Количество документов, отправленных в определённые периоды времени'),
             ]),
 
             Layout::table('table', [
@@ -132,16 +140,16 @@ class DashboardScreen extends Screen
                               class='mw-100 d-block img-fluid rounded-1 w-100'>
                             <span class='small text-muted mt-1 mb-0'># {$model->get('id')}</span>"),
 
-                TD::make('name', 'Name')
+                TD::make('name', 'Последний документ')
                     ->width('450')
                     ->render(fn (Repository $model) => Str::limit($model->get('name'), 200)),
 
-                TD::make('price', 'Price')
+                TD::make('price', 'Статус')
                     ->width('100')
                     ->usingComponent(Currency::class, before: '$')
                     ->align(TD::ALIGN_RIGHT),
 
-                TD::make('created_at', 'Created')
+                TD::make('created_at', 'Создан')
                     ->width('100')
                     ->usingComponent(DateTimeSplit::class)
                     ->align(TD::ALIGN_RIGHT),

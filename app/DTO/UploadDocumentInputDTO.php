@@ -13,13 +13,15 @@ class UploadDocumentInputDTO
      * @param int $organizationId
      * @param array<int, array{fio: string, iin: string|null, phone: string|null}> $singers
      * @param string|null $description
+     * @param bool $sequential
      */
     public function __construct(
         public string $initiatorFio,
         public string $title,
         public UploadedFile $file,
         public int $organizationId,
-        public array $singers
+        public array $singers,
+        public bool $sequential = false,
     ) {}
 
     /**
@@ -36,7 +38,8 @@ class UploadDocumentInputDTO
             title: $data['title'],
             file: $file,
             organizationId: $organizationId,
-            singers: $data['singers']
+            singers: $data['singers'],
+            sequential: $data['sequential'] ?? false,
         );
     }
 
@@ -51,6 +54,7 @@ class UploadDocumentInputDTO
             'file' => $this->file,
             'organization_id' => $this->organizationId,
             'singers' => $this->singers,
+            'sequential' => $this->sequential,
         ];
     }
 }

@@ -28,6 +28,7 @@ class DocumentController extends Controller
             $validator = Validator::make($request->all(), [
                 'initiator_fio' => 'required|string|max:255',
                 'title' => 'required|string|max:255',
+                'sequential' => 'required|boolean',
                 'singers' => 'required|array',
                 'singers.*.fio' => 'required|string|max:255',
                 'singers.*.iin' => 'required|string|size:12|regex:/^[0-9]+$/',

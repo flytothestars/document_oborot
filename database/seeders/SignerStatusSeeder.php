@@ -6,7 +6,7 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-class SignerStatusTableSeeder extends Seeder
+class SignerStatusSeeder extends Seeder
 {
     /**
      * Run the database seeds.
