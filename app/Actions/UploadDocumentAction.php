@@ -25,7 +25,7 @@ class UploadDocumentAction
             DB::beginTransaction();
                 $document = $this->documentRepository->create($dto);
                 $documentFile = $this->documentFilesRepository->store($dto->file, $document->id);
-                $documentSigner = $this->documentSignerRepository->create($dto->singers, $dto->sequential, $document);
+                $this->documentSignerRepository->create($dto->singers, $dto->sequential, $document);
             DB::commit();
 
             Log::info('Document uploaded successfully', [
@@ -33,7 +33,7 @@ class UploadDocumentAction
                 'organization_id' => $dto->organizationId,
                 'iin' => $dto->initiatorFio,
             ]);
-            return UploadDocumentOutputDTO::fromDocument($document);
+            return UploadDocumentOutputDTO::fromDocument($document, $documentFile);
 
         } catch (Exception $e) {
             DB::rollBack();

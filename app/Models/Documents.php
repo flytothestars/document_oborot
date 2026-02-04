@@ -11,6 +11,7 @@ class Documents extends Model
 {
     protected $fillable = [
         'title',
+        'uid',
         'organization_id',
         'status_id',
         'initiator',
