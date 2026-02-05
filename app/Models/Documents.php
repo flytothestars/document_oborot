@@ -2,16 +2,20 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Carbon\Carbon;
+use Orchid\Screen\AsSource;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Documents extends Model
 {
+    use AsSource;
+
     protected $fillable = [
         'title',
-        'uid',
+        'uuid',
         'organization_id',
         'status_id',
         'initiator',
@@ -34,17 +38,46 @@ class Documents extends Model
 
     public function files(): HasMany
     {
-        return $this->hasMany(DocumentFiles::class);
+        return $this->hasMany(DocumentFiles::class, 'document_id', 'id');
     }
+
 
     public function signers(): HasMany
     {
-        return $this->hasMany(DocumentSigners::class);
+        return $this->hasMany(DocumentSigners::class, 'document_id', 'id');
     }
 
     public function status()
     {
         return $this->belongsTo(DocumentStatus::class);
+    }
+
+    public static function getChartMetrics(): array
+    {
+        $fromDate = Carbon::now()->subDays(9)->startOfDay();
+
+        $stats = self::selectRaw('DATE(created_at) as date, COUNT(*) as total')
+            ->where('created_at', '>=', $fromDate)
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get()
+            ->keyBy('date');
+
+        $labels = [];
+        $values = [];
+
+        for ($i = 9; $i >= 0; $i--) {
+            $date = Carbon::now()->subDays($i)->format('Y-m-d');
+
+            $labels[] = Carbon::parse($date)->format('d.m');
+            $values[] = $stats[$date]->total ?? 0;
+        }
+        
+         return [
+            'name'   => 'Принятые документы',
+            'values' => $values,
+            'labels' => $labels,
+        ];
     }
 
 }

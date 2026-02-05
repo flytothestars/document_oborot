@@ -23,7 +23,7 @@ class DocumentSigners extends Model
 
     public function document(): BelongsTo
     {
-        return $this->belongsTo(Documents::class);
+        return $this->belongsTo(Documents::class, 'document_id', 'id');
     }
 
     public function signatures(): HasMany

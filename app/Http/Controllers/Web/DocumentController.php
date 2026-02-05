@@ -13,17 +13,15 @@ class DocumentController extends Controller
     /**
      * Показать документ с файлом и данными
      */
-    public function show(int $id): View|Response
+    public function show(string $uuid): View|Response
     {
-        $document = Documents::find($id);
-
+        $document = Documents::where('uuid', $uuid)->first();
+        $files = $document->files->first();
+        $signers = $document->signers;
         if (!$document) {
             abort(404, 'Документ не найден');
         }
-
-        // Здесь можно добавить проверку прав доступа
-        // Например, проверка что пользователь авторизован и имеет доступ к документу
-
-        return view('document.view', compact('document'));
+        // dd($files);
+        return view('document.view', compact('document', 'files', 'signers'));
     }
 }

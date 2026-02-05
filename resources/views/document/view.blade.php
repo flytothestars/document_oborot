@@ -16,44 +16,40 @@
                 <div class="lg:w-1/3 bg-gray-50 p-6 border-r">
                     <h2 class="text-lg font-semibold text-gray-800 mb-4">Информация о документе</h2>
 
-                    <div class="space-y-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">ФИО</label>
-                            <p class="mt-1 text-sm text-gray-900">{{ $document->full_name }}</p>
-                        </div>
+                    {{-- Кнопки действий --}}
+                    <div class="space-y-2">
+                        <a href="{{ Storage::disk('minio')->temporaryUrl($files->file_path, now()->addMinutes(10)) }}"
+                           target="_blank"
+                           class="block w-full text-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 mb-2">
+                            Скачать файл
+                        </a>
+                        
+                        <button class="block w-full text-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 mb-2">
+                            Подписать
+                        </button>
+                        <button class="block w-full text-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                            Отклонить
+                        </button>
+                    
+                    </div>
 
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">ИИН</label>
-                            <p class="mt-1 text-sm text-gray-900">{{ $document->iin }}</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Номер телефона</label>
-                            <p class="mt-1 text-sm text-gray-900">{{ $document->phone_number }}</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Название документа</label>
-                            <p class="mt-1 text-sm text-gray-900">{{ $document->title }}</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Размер файла</label>
-                            <p class="mt-1 text-sm text-gray-900">{{ number_format($document->file_size / 1024, 2) }} KB</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Тип файла</label>
-                            <p class="mt-1 text-sm text-gray-900">{{ $document->mime_type }}</p>
-                        </div>
-
-                        <div class="pt-4">
-                            <a href="{{ $document->file_url }}"
-                               target="_blank"
-                               class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 focus:bg-blue-700 active:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                                Скачать файл
-                            </a>
-                        </div>
+                    {{-- Список подписантов --}}
+                    <div class="mt-6">
+                        <h3 class="text-md font-semibold text-gray-800 mb-2">Подписанты</h3>
+                        <ul class="space-y-2">
+                            @foreach($signers as $signer)
+                                <li class="flex items-center justify-between p-2 border rounded-md bg-gray-50">
+                                    <span>{{ $signer->fio ?? 'Неизвестно' }}</span>
+                                    <span class="text-xs px-2 py-1 rounded
+                                        @if($signer->status_id === \App\Enums\SignerStatusEnum::SIGNED->value) bg-green-200 text-green-800
+                                        @elseif($signer->status_id === \App\Enums\SignerStatusEnum::REJECTED->value) bg-red-200 text-red-800
+                                        @else bg-gray-200 text-gray-800
+                                        @endif">
+                                        {{ $signer->status?->name ?? 'Ожидание' }}
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
                     </div>
                 </div>
 
@@ -61,28 +57,34 @@
                 <div class="lg:w-2/3 p-6">
                     <h2 class="text-lg font-semibold text-gray-800 mb-4">Просмотр документа</h2>
 
-                    <div class="bg-white border rounded-lg p-4 min-h-96">
+                    <div class="bg-white border rounded-lg p-4 min-h-96" style="width: 700px;height: 800px;">
                         @php
-                            $fileExtension = strtolower(pathinfo($document->file_name, PATHINFO_EXTENSION));
+                            $fileExtension = strtolower(pathinfo($files->file_name, PATHINFO_EXTENSION));
                         @endphp
 
                         @if(in_array($fileExtension, ['jpg', 'jpeg', 'png', 'gif']))
                             <!-- Изображения -->
                             <div class="flex justify-center">
-                                <img src="{{ $document->file_url }}"
-                                     alt="{{ $document->file_name }}"
+                                <img src="{{ $files->file_path }}"
+                                     alt="{{ $files->file_name }}"
                                      class="max-w-full max-h-96 object-contain rounded-lg shadow">
                             </div>
                         @elseif($fileExtension === 'pdf')
                             <!-- PDF файлы -->
-                            <div class="w-full h-96">
-                                <iframe src="{{ $document->file_url }}"
+                            <div class="w-full" style="height: 100%;">
+                                @php
+                                    $url = Storage::disk('minio')->temporaryUrl($files->file_path, now()->addMinutes(10));
+                                @endphp
+
+                                <iframe src="{{ $url }}"
                                         class="w-full h-full border rounded-lg"
-                                        title="PDF Viewer">
+                                        title="PDF Viewer"
+                                        style="height: 100%;">
                                     Ваш браузер не поддерживает просмотр PDF файлов.
-                                    <a href="{{ $document->file_url }}" target="_blank">Скачать PDF</a>
+                                    <a href="{{ $files->file_path }}" target="_blank">Скачать PDF</a>
                                 </iframe>
                             </div>
+
                         @else
                             <!-- Другие типы файлов -->
                             <div class="flex flex-col items-center justify-center h-64 text-gray-500">
@@ -91,7 +93,7 @@
                                 </svg>
                                 <p class="text-lg font-medium">Предпросмотр недоступен</p>
                                 <p class="text-sm">Файл типа: {{ strtoupper($fileExtension) }}</p>
-                                <a href="{{ $document->file_url }}"
+                                <a href="{{ $files->file_path }}"
                                    target="_blank"
                                    class="mt-4 inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700">
                                     Открыть файл

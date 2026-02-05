@@ -70,14 +70,6 @@ class User extends Authenticatable
     ];
 
     /**
-     * Связь с ролями
-     */
-    public function roles()
-    {
-        return $this->belongsToMany(\Orchid\Platform\Models\Role::class, 'role_users', 'user_id', 'role_id');
-    }
-
-    /**
      * Связь с организацией
      */
     public function organization()

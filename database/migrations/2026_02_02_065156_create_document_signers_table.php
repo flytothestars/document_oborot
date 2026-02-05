@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('verification_status')->default('not_verified');
             $table->integer('order')->nullable();
             $table->string('fio');
-            $table->string('email');
+            $table->string('email')->nullable();
             $table->string('phone')->nullable();
             $table->string('iin')->nullable();
             $table->foreignId('status_id')->constrained('signer_statuses');

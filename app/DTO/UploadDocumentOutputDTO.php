@@ -8,7 +8,7 @@ use App\Models\Documents;
 class UploadDocumentOutputDTO
 {
     public function __construct(
-        public int $uid,
+        public string $uuid,
         public string $fileUrl,
         public string $viewUrl,
         public string $createdAt
@@ -17,9 +17,9 @@ class UploadDocumentOutputDTO
     public static function fromDocument(Documents $document, DocumentFiles $documentFile): self
     {
         return new self(
-            uid: $document->uid,
+            uuid: $document->uuid,
             fileUrl: $documentFile->file_path,
-            viewUrl: route('document.view', ['uid' => $document->uid]),
+            viewUrl: route('document.view', ['uuid' => $document->uuid]),
             createdAt: $document->created_at->toISOString()
         );
     }
@@ -27,7 +27,7 @@ class UploadDocumentOutputDTO
     public function toArray(): array
     {
         return [
-            'uid' => $this->uid,
+            'uuid' => $this->uuid,
             'file_url' => $this->fileUrl,
             'view_url' => $this->viewUrl,
             'created_at' => $this->createdAt,

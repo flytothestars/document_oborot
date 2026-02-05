@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum SignerStatusEnum: string
+enum SignerStatusEnum: int
 {
     case PENDING = 1;
     case WAITING_PREVIOUS = 2;

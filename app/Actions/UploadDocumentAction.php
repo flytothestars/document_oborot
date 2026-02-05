@@ -23,11 +23,11 @@ class UploadDocumentAction
     {
         try {
             DB::beginTransaction();
-                $document = $this->documentRepository->create($dto);
-                $documentFile = $this->documentFilesRepository->store($dto->file, $document->id);
-                $this->documentSignerRepository->create($dto->singers, $dto->sequential, $document);
+            $document = $this->documentRepository->create($dto);
+            $documentFile = $this->documentFilesRepository->store($dto->file, $document->id);
+            $this->documentSignerRepository->create($dto->singers, $dto->sequential, $document);
             DB::commit();
-
+            
             Log::info('Document uploaded successfully', [
                 'document_id' => $document->id,
                 'organization_id' => $dto->organizationId,

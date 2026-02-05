@@ -2,7 +2,12 @@
 
 namespace App\Orchid\Screens\Document;
 
+use App\Models\Documents;
 use Orchid\Screen\Screen;
+use Orchid\Screen\Layouts\Modal;
+use Orchid\Support\Facades\Layout;
+use App\Orchid\Layouts\Document\Show;
+use App\Orchid\Layouts\Document\ListTable;
 
 class DocumentScreen extends Screen
 {
@@ -13,7 +18,9 @@ class DocumentScreen extends Screen
      */
     public function query(): iterable
     {
-        return [];
+        return [
+            'documents' => Documents::orderBy('id', 'desc')->paginate(10),
+        ];
     }
 
     /**
@@ -43,6 +50,23 @@ class DocumentScreen extends Screen
      */
     public function layout(): iterable
     {
-        return [];
+        return [
+            ListTable::class,
+            // Layout::view('welcome'),
+            Layout::modal('showDocument', Layout::view('admin.show_document'))   
+                ->title('Просмотр документа')
+                ->async('asyncGetDocument')
+                ->size(Modal::SIZE_XL)
+                ->withoutApplyButton(),
+        ];
+    }
+
+    public function asyncGetDocument(Documents $document): array
+    {
+        return [
+            'document'  => $document,
+            'files'     => $document->files,
+            'signers'   => $document->signers
+        ];
     }
 }

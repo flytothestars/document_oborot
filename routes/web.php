@@ -9,7 +9,7 @@ Route::get('/', function () {
 
 
 Route::group(['prefix' => 'document'], function () {
-    Route::get('/view/{uid}', [App\Http\Controllers\Web\DocumentController::class, 'show'])->name('document.view');    
+    Route::get('/view/{uuid}', [App\Http\Controllers\Web\DocumentController::class, 'show'])->name('document.view');    
 });
 
 Route::group(['prefix' => 'bitrix24'], function () {

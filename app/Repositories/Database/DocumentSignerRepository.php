@@ -26,7 +26,7 @@ class DocumentSignerRepository implements DocumentSignerInterface
                     'iin'         => $signer['iin'] ?? null,
                     'phone'       => $signer['phone'] ?? null,
                     'order'       => $sequential ? $index + 1 : 1,
-                    'status'      => SignerStatusEnum::PENDING->value,
+                    'status_id'      => SignerStatusEnum::PENDING->value,
                 ])
             );
         }
@@ -44,7 +44,7 @@ class DocumentSignerRepository implements DocumentSignerInterface
                     'iin'         => null, // У пользователей может не быть ИИН
                     'phone'       => null, // У пользователей может не быть телефона
                     'order'       => $order,
-                    'status'      => SignerStatusEnum::PENDING->value,
+                    'status_id'      => SignerStatusEnum::PENDING->value,
                 ])
             );
         }
